@@ -21,8 +21,8 @@ Everything stays on your machine. There is no server and no account.
 
 Desktop, 1280 px wide, one per theme.
 
-| Khaki | Graphite | Midnight |
-|---|---|---|
+| Khaki                                                   | Graphite                                                      | Midnight                                                      |
+| ------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
 | ![Khaki theme](docs/screenshots/desktop-khaki-1280.png) | ![Graphite theme](docs/screenshots/desktop-graphite-1280.png) | ![Midnight theme](docs/screenshots/desktop-midnight-1280.png) |
 
 ## Stack
