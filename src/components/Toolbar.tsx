@@ -1,14 +1,23 @@
-import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from "../lib/types";
-import type { IssueFilters, Priority, Status } from "../lib/types";
+import {
+  PRIORITIES,
+  PRIORITY_LABELS,
+  SORT_LABELS,
+  SORT_MODES,
+  STATUSES,
+  STATUS_LABELS,
+} from "../lib/types";
+import type { IssueFilters, Priority, SortMode, Status } from "../lib/types";
 
 interface Props {
   filters: IssueFilters;
   onChange: (filters: IssueFilters) => void;
   onNewIssue: () => void;
   formOpen: boolean;
+  sort: SortMode;
+  onSortChange: (sort: SortMode) => void;
 }
 
-export function Toolbar({ filters, onChange, onNewIssue, formOpen }: Props) {
+export function Toolbar({ filters, onChange, onNewIssue, formOpen, sort, onSortChange }: Props) {
   return (
     <div className="toolbar">
       <button
@@ -59,6 +68,20 @@ export function Toolbar({ filters, onChange, onNewIssue, formOpen }: Props) {
           {PRIORITIES.map((priority) => (
             <option key={priority} value={priority}>
               {PRIORITY_LABELS[priority]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-field">
+        <span>Sort by</span>
+        <select
+          name="sort"
+          value={sort}
+          onChange={(event) => onSortChange(event.target.value as SortMode)}
+        >
+          {SORT_MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {SORT_LABELS[mode]}
             </option>
           ))}
         </select>

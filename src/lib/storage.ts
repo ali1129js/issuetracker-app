@@ -1,15 +1,26 @@
 import { z } from "zod";
 import { cloneExamples } from "./issues";
 import type { Issue, ThemeName } from "./types";
-import { LEGACY_THEMES, MOTION_NAMES, PRIORITIES, STATUSES, THEME_NAMES } from "./types";
+import {
+  LEGACY_THEMES,
+  MOTION_NAMES,
+  PRIORITIES,
+  SORT_MODES,
+  STATUSES,
+  THEME_NAMES,
+} from "./types";
 
 export const KEYS = {
   issues: "issuetracker.v1.issues",
   theme: "issuetracker.v1.theme",
   motion: "issuetracker.v1.motion",
+  sort: "issuetracker.v1.sort",
 } as const;
 
 export const motionSchema = z.enum(MOTION_NAMES);
+
+/** A missing or unknown saved sort falls back to the default, "status". */
+export const sortSchema = z.enum(SORT_MODES);
 
 export const themeSchema = z.preprocess(
   (value) => (typeof value === "string" && value in LEGACY_THEMES ? LEGACY_THEMES[value] : value),

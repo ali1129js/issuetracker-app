@@ -25,6 +25,15 @@ export const LEGACY_THEMES: Readonly<Record<string, ThemeName>> = {
   darkgrey: "graphite",
 };
 
+export const SORT_MODES = ["status", "newest", "priority"] as const;
+export type SortMode = (typeof SORT_MODES)[number];
+
+export const SORT_LABELS: Readonly<Record<SortMode, string>> = {
+  status: "Status, then newest",
+  newest: "Newest first",
+  priority: "Priority (high to low)",
+};
+
 export const MOTION_NAMES = ["static", "animated"] as const;
 export type MotionName = (typeof MOTION_NAMES)[number];
 

@@ -162,3 +162,87 @@ describe("App", () => {
     expect(localStorage.getItem(KEYS.motion)).toBe(JSON.stringify("animated"));
   });
 });
+
+describe("sort control (ISS-03)", () => {
+  const titles = () =>
+    screen
+      .getAllByRole("article")
+      .map((article) => within(article).getByRole("heading").textContent);
+
+  const byStatus = [
+    "Login form accepts a blank password",
+    "CSV export drops the last row",
+    "Search results do not update when a filter changes",
+    "Dark theme flashes white on the first load",
+    "Profile page heading has a typo",
+  ];
+
+  it("starts on status, then newest, and switches to newest first and priority", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const sort = screen.getByLabelText("Sort by");
+    expect(sort).toHaveValue("status");
+    expect(titles()).toEqual(byStatus);
+
+    await user.selectOptions(sort, "newest");
+    expect(titles()).toEqual([
+      "Login form accepts a blank password",
+      "Search results do not update when a filter changes",
+      "CSV export drops the last row",
+      "Dark theme flashes white on the first load",
+      "Profile page heading has a typo",
+    ]);
+
+    await user.selectOptions(sort, "priority");
+    expect(titles()).toEqual([
+      "Login form accepts a blank password",
+      "CSV export drops the last row",
+      "Search results do not update when a filter changes",
+      "Dark theme flashes white on the first load",
+      "Profile page heading has a typo",
+    ]);
+
+    await user.selectOptions(sort, "status");
+    expect(titles()).toEqual(byStatus);
+  });
+
+  it("remembers the chosen sort across a reload", async () => {
+    const user = userEvent.setup();
+    const first = renderApp();
+    await user.selectOptions(screen.getByLabelText("Sort by"), "newest");
+    expect(localStorage.getItem(KEYS.sort)).toBe(JSON.stringify("newest"));
+    first.unmount();
+
+    renderApp();
+    expect(screen.getByLabelText("Sort by")).toHaveValue("newest");
+    expect(titles()[1]).toBe("Search results do not update when a filter changes");
+  });
+
+  it("falls back to status when the saved sort is unknown", () => {
+    localStorage.setItem(KEYS.sort, JSON.stringify("alphabetical"));
+    renderApp();
+    expect(screen.getByLabelText("Sort by")).toHaveValue("status");
+    expect(titles()).toEqual(byStatus);
+  });
+
+  it("still applies search and filters in every sort order", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.selectOptions(screen.getByLabelText("Status"), "open");
+    await user.selectOptions(screen.getByLabelText("Sort by"), "newest");
+    expect(titles()).toEqual([
+      "Login form accepts a blank password",
+      "CSV export drops the last row",
+    ]);
+
+    await user.selectOptions(screen.getByLabelText("Priority"), "low");
+    expect(screen.getByRole("status")).toHaveTextContent("No matching issues");
+    await user.selectOptions(screen.getByLabelText("Priority"), "all");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "all");
+    await user.type(screen.getByPlaceholderText("Search title or description"), "theme");
+    await user.selectOptions(screen.getByLabelText("Sort by"), "priority");
+    expect(titles()).toEqual(["Dark theme flashes white on the first load"]);
+    expect(screen.getByText("Showing 1 of 5 issues")).toBeInTheDocument();
+  });
+});

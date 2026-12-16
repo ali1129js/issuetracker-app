@@ -1,6 +1,7 @@
-import type { Issue, IssueDraft, IssueFilters } from "./types";
+import type { Issue, IssueDraft, IssueFilters, SortMode } from "./types";
 
 const STATUS_ORDER = { open: 0, "in-progress": 1, done: 2 } as const;
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
 /** Fixed seed issues, clearly marked as examples. Used only when storage is empty. */
 export const EXAMPLE_ISSUES: readonly Issue[] = [
@@ -120,12 +121,20 @@ export function filterIssues(issues: readonly Issue[], filters: IssueFilters): I
   });
 }
 
-/** Open, then in progress, then done. Within a status, newest first. */
-export function sortIssues(issues: readonly Issue[]): Issue[] {
+/**
+ * "status" (the default): open, then in progress, then done; within a status, newest first.
+ * "newest": newest first across all statuses. "priority": high, then medium, then low; newest first on a tie.
+ */
+export function sortIssues(issues: readonly Issue[], mode: SortMode = "status"): Issue[] {
+  const newestFirst = (a: Issue, b: Issue) => b.createdAt.localeCompare(a.createdAt);
   return [...issues].sort((a, b) => {
+    if (mode === "newest") return newestFirst(a, b);
+    if (mode === "priority") {
+      const priority = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+      return priority !== 0 ? priority : newestFirst(a, b);
+    }
     const status = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
-    if (status !== 0) return status;
-    return b.createdAt.localeCompare(a.createdAt);
+    return status !== 0 ? status : newestFirst(a, b);
   });
 }
 

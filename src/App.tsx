@@ -17,12 +17,13 @@ import {
 import {
   KEYS,
   motionSchema,
+  sortSchema,
   preferredTheme,
   readIssues,
   themeSchema,
   writeIssues,
 } from "./lib/storage";
-import type { Issue, IssueDraft, IssueFilters, MotionName, ThemeName } from "./lib/types";
+import type { Issue, IssueDraft, IssueFilters, MotionName, SortMode, ThemeName } from "./lib/types";
 import { EMPTY_DRAFT, EMPTY_FILTERS } from "./lib/types";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
@@ -36,6 +37,7 @@ export function App() {
   const reducedMotion = prefersReducedMotion();
   const [issues, setIssues] = useState<Issue[]>(() => readIssues());
   const [filters, setFilters] = useState<IssueFilters>(EMPTY_FILTERS);
+  const [sort, setSort] = useStoredState<SortMode>(KEYS.sort, sortSchema, "status");
   const [form, setForm] = useState<FormMode>({ kind: "closed" });
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
 
@@ -70,7 +72,10 @@ export function App() {
     setPendingDelete(null);
   }
 
-  const visible = useMemo(() => sortIssues(filterIssues(issues, filters)), [issues, filters]);
+  const visible = useMemo(
+    () => sortIssues(filterIssues(issues, filters), sort),
+    [issues, filters, sort],
+  );
   const counts = countByStatus(issues);
   const hasActiveFilters =
     filters.query.trim().length > 0 || filters.status !== "all" || filters.priority !== "all";
@@ -102,6 +107,8 @@ export function App() {
           onChange={setFilters}
           formOpen={form.kind !== "closed"}
           onNewIssue={() => setForm({ kind: "create" })}
+          sort={sort}
+          onSortChange={setSort}
         />
 
         {form.kind !== "closed" ? (

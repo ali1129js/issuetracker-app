@@ -139,3 +139,74 @@ describe("countByStatus", () => {
     expect(countByStatus(EXAMPLE_ISSUES)).toEqual({ open: 2, "in-progress": 1, done: 2 });
   });
 });
+
+describe("sortIssues with a sort mode (ISS-03)", () => {
+  const ids = (mode?: "status" | "newest" | "priority") =>
+    (mode ? sortIssues(cloneExamples(), mode) : sortIssues(cloneExamples())).map(
+      (issue) => issue.id,
+    );
+
+  it("keeps status, then newest, as the default and as the explicit status mode", () => {
+    const byStatus = [
+      "ex-blank-password",
+      "ex-export-csv",
+      "ex-search-filters",
+      "ex-dark-theme-flash",
+      "ex-profile-typo",
+    ];
+    expect(ids()).toEqual(byStatus);
+    expect(ids("status")).toEqual(byStatus);
+  });
+
+  it("orders newest first across all statuses", () => {
+    expect(ids("newest")).toEqual([
+      "ex-blank-password",
+      "ex-search-filters",
+      "ex-export-csv",
+      "ex-dark-theme-flash",
+      "ex-profile-typo",
+    ]);
+  });
+
+  it("orders priority high to low, newest first on a tie", () => {
+    expect(ids("priority")).toEqual([
+      "ex-blank-password",
+      "ex-export-csv",
+      "ex-search-filters",
+      "ex-dark-theme-flash",
+      "ex-profile-typo",
+    ]);
+    const tie: Issue[] = [
+      {
+        ...cloneExamples()[0]!,
+        id: "older-low",
+        priority: "low",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        ...cloneExamples()[0]!,
+        id: "newer-low",
+        priority: "low",
+        createdAt: "2026-02-01T00:00:00.000Z",
+      },
+      {
+        ...cloneExamples()[0]!,
+        id: "medium",
+        priority: "medium",
+        createdAt: "2025-01-01T00:00:00.000Z",
+      },
+    ];
+    expect(sortIssues(tie, "priority").map((issue) => issue.id)).toEqual([
+      "medium",
+      "newer-low",
+      "older-low",
+    ]);
+  });
+
+  it("does not change the input array", () => {
+    const input = cloneExamples();
+    const copy = [...input];
+    sortIssues(input, "priority");
+    expect(input).toEqual(copy);
+  });
+});
