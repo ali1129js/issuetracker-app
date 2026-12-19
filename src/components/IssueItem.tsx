@@ -27,7 +27,15 @@ export function IssueItem({ issue, onEdit, onAskDelete }: Props) {
       </header>
       {issue.description ? <p className="issue-desc">{issue.description}</p> : null}
       <footer className="issue-foot">
-        <time dateTime={issue.createdAt}>Created {formatCreatedAt(issue.createdAt)}</time>
+        <span className="issue-dates">
+          <time dateTime={issue.createdAt}>Created {formatCreatedAt(issue.createdAt)}</time>
+          {issue.updatedAt !== issue.createdAt ? (
+            <>
+              {" · "}
+              <time dateTime={issue.updatedAt}>Updated {formatCreatedAt(issue.updatedAt)}</time>
+            </>
+          ) : null}
+        </span>
         <div className="issue-actions">
           <button type="button" className="button button-small" onClick={() => onEdit(issue)}>
             Edit

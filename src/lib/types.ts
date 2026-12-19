@@ -44,6 +44,8 @@ export interface Issue {
   status: Status;
   priority: Priority;
   createdAt: string;
+  /** Set on create and on every edit. Older saved issues get it from createdAt when read. */
+  updatedAt: string;
   example: boolean;
 }
 

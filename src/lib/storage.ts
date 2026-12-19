@@ -27,15 +27,21 @@ export const themeSchema = z.preprocess(
   z.enum(THEME_NAMES),
 );
 
-const issueSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string(),
-  status: z.enum(STATUSES),
-  priority: z.enum(PRIORITIES),
-  createdAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "invalid date"),
-  example: z.boolean(),
-});
+const isoDate = z.string().refine((value) => !Number.isNaN(Date.parse(value)), "invalid date");
+
+const issueSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().min(1),
+    description: z.string(),
+    status: z.enum(STATUSES),
+    priority: z.enum(PRIORITIES),
+    createdAt: isoDate,
+    updatedAt: isoDate.optional(),
+    example: z.boolean(),
+  })
+  // Issues saved before ISS-04 have no updatedAt: migrate on read, never drop them.
+  .transform((issue) => ({ ...issue, updatedAt: issue.updatedAt ?? issue.createdAt }));
 
 export const issuesSchema = z.array(issueSchema);
 

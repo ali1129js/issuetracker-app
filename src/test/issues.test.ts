@@ -32,6 +32,7 @@ describe("createIssue", () => {
       status: "open",
       priority: "high",
       createdAt: "2026-04-01T10:00:00.000Z",
+      updatedAt: "2026-04-01T10:00:00.000Z",
       example: false,
     });
   });
@@ -42,6 +43,17 @@ describe("createIssue", () => {
 });
 
 describe("updateIssue", () => {
+  it("sets updatedAt to now and leaves createdAt alone (ISS-04)", () => {
+    const original = cloneExamples()[0]!;
+    const updated = updateIssue(
+      original,
+      { title: "Edited", description: "", status: "open", priority: "low" },
+      { now: new Date("2026-12-19T09:00:00.000Z") },
+    );
+    expect(updated.createdAt).toBe(original.createdAt);
+    expect(updated.updatedAt).toBe("2026-12-19T09:00:00.000Z");
+  });
+
   it("keeps the id, created date and example flag", () => {
     const original = cloneExamples()[0]!;
     const updated = updateIssue(original, {
@@ -137,6 +149,35 @@ describe("sortIssues", () => {
 describe("countByStatus", () => {
   it("counts the seeded examples", () => {
     expect(countByStatus(EXAMPLE_ISSUES)).toEqual({ open: 2, "in-progress": 1, done: 2 });
+  });
+});
+
+describe("sortIssues uses updatedAt for newest (ISS-04)", () => {
+  it("moves an old issue that was just edited to the top of newest", () => {
+    const issues = cloneExamples();
+    const oldest = [...issues].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0]!;
+    const edited = issues.map((issue) =>
+      issue.id === oldest.id
+        ? updateIssue(issue, { ...issue }, { now: new Date("2026-12-19T09:00:00.000Z") })
+        : issue,
+    );
+    expect(sortIssues(edited, "newest")[0]!.id).toBe(oldest.id);
+    expect(sortIssues(issues, "newest")[0]!.id).not.toBe(oldest.id);
+  });
+
+  it("breaks an updatedAt tie with createdAt", () => {
+    const base = cloneExamples()[0]!;
+    const a = { ...base, id: "a", createdAt: "2026-01-01T00:00:00.000Z" };
+    const b = { ...base, id: "b", createdAt: "2026-02-01T00:00:00.000Z" };
+    const same = "2026-03-01T00:00:00.000Z";
+    const ids = sortIssues(
+      [
+        { ...a, updatedAt: same },
+        { ...b, updatedAt: same },
+      ],
+      "newest",
+    ).map((issue) => issue.id);
+    expect(ids).toEqual(["b", "a"]);
   });
 });
 

@@ -28,11 +28,26 @@ describe("readIssues", () => {
         status: "open" as const,
         priority: "low" as const,
         createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-02T00:00:00.000Z",
         example: false,
       },
     ];
     writeIssues(custom);
     expect(readIssues()).toEqual(custom);
+  });
+
+  it("migrates issues saved without updatedAt: updatedAt equals createdAt (ISS-04)", () => {
+    const old = {
+      id: "old",
+      title: "Saved before ISS-04",
+      description: "",
+      status: "open",
+      priority: "medium",
+      createdAt: "2026-02-01T08:00:00.000Z",
+      example: false,
+    };
+    localStorage.setItem(KEYS.issues, JSON.stringify([old]));
+    expect(readIssues()).toEqual([{ ...old, updatedAt: "2026-02-01T08:00:00.000Z" }]);
   });
 
   it("falls back to examples when the data is corrupt or the wrong shape", () => {

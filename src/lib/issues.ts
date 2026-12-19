@@ -13,6 +13,7 @@ export const EXAMPLE_ISSUES: readonly Issue[] = [
     status: "open",
     priority: "high",
     createdAt: "2026-03-12T09:15:00.000Z",
+    updatedAt: "2026-03-12T09:15:00.000Z",
     example: true,
   },
   {
@@ -23,6 +24,7 @@ export const EXAMPLE_ISSUES: readonly Issue[] = [
     status: "in-progress",
     priority: "medium",
     createdAt: "2026-03-10T14:40:00.000Z",
+    updatedAt: "2026-03-10T14:40:00.000Z",
     example: true,
   },
   {
@@ -33,6 +35,7 @@ export const EXAMPLE_ISSUES: readonly Issue[] = [
     status: "open",
     priority: "high",
     createdAt: "2026-03-08T11:05:00.000Z",
+    updatedAt: "2026-03-08T11:05:00.000Z",
     example: true,
   },
   {
@@ -43,6 +46,7 @@ export const EXAMPLE_ISSUES: readonly Issue[] = [
     status: "done",
     priority: "low",
     createdAt: "2026-02-27T16:20:00.000Z",
+    updatedAt: "2026-02-27T16:20:00.000Z",
     example: true,
   },
   {
@@ -52,6 +56,7 @@ export const EXAMPLE_ISSUES: readonly Issue[] = [
     status: "done",
     priority: "low",
     createdAt: "2026-02-18T08:50:00.000Z",
+    updatedAt: "2026-02-18T08:50:00.000Z",
     example: true,
   },
 ];
@@ -78,11 +83,13 @@ export function createIssue(draft: IssueDraft, options: { now?: Date; id?: strin
     status: draft.status,
     priority: draft.priority,
     createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
     example: false,
   };
 }
 
-export function updateIssue(issue: Issue, draft: IssueDraft): Issue {
+/** Applies an edit. createdAt stays, updatedAt becomes now. */
+export function updateIssue(issue: Issue, draft: IssueDraft, options: { now?: Date } = {}): Issue {
   const title = draft.title.trim();
   if (title.length === 0) {
     throw new Error("Title is required");
@@ -93,6 +100,7 @@ export function updateIssue(issue: Issue, draft: IssueDraft): Issue {
     description: draft.description.trim(),
     status: draft.status,
     priority: draft.priority,
+    updatedAt: (options.now ?? new Date()).toISOString(),
   };
 }
 
@@ -122,11 +130,13 @@ export function filterIssues(issues: readonly Issue[], filters: IssueFilters): I
 }
 
 /**
+ * "Newest" means the latest updatedAt (an edit counts), then the latest createdAt.
  * "status" (the default): open, then in progress, then done; within a status, newest first.
  * "newest": newest first across all statuses. "priority": high, then medium, then low; newest first on a tie.
  */
 export function sortIssues(issues: readonly Issue[], mode: SortMode = "status"): Issue[] {
-  const newestFirst = (a: Issue, b: Issue) => b.createdAt.localeCompare(a.createdAt);
+  const newestFirst = (a: Issue, b: Issue) =>
+    b.updatedAt.localeCompare(a.updatedAt) || b.createdAt.localeCompare(a.createdAt);
   return [...issues].sort((a, b) => {
     if (mode === "newest") return newestFirst(a, b);
     if (mode === "priority") {
