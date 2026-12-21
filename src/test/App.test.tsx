@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { KEYS } from "../lib/storage";
 
@@ -244,5 +244,122 @@ describe("sort control (ISS-03)", () => {
     await user.selectOptions(screen.getByLabelText("Sort by"), "priority");
     expect(titles()).toEqual(["Dark theme flashes white on the first load"]);
     expect(screen.getByText("Showing 1 of 5 issues")).toBeInTheDocument();
+  });
+});
+
+describe("JSON backup export and import (ISS-02)", () => {
+  it("exports versioned JSON and round-trips it back after confirmation", async () => {
+    const user = userEvent.setup();
+    let exportedBlob: Blob | null = null;
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockImplementation((obj) => {
+      exportedBlob = obj as Blob;
+      return "blob:backup";
+    });
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    try {
+      renderApp();
+      await user.click(screen.getByRole("button", { name: "Export JSON" }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(anchorClick).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:backup");
+      expect(exportedBlob).not.toBeNull();
+
+      const exportedText = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(reader.error ?? new Error("read failed"));
+        reader.readAsText(exportedBlob!);
+      });
+      const parsed = JSON.parse(exportedText) as { version: number; issues: unknown[] };
+      expect(parsed.version).toBe(1);
+      expect(parsed.issues).toHaveLength(5);
+
+      // Mutate current list by creating a 6th issue
+      await user.click(screen.getByRole("button", { name: "New issue" }));
+      await user.type(screen.getByLabelText("Title"), "Temporary issue");
+      await user.click(screen.getByRole("button", { name: "Create issue" }));
+      expect(screen.getByText("Temporary issue")).toBeInTheDocument();
+      expect(screen.getAllByRole("article")).toHaveLength(6);
+
+      // Re-import exported backup and confirm
+      const input = screen.getByLabelText("Import backup JSON file");
+      const file = new File([exportedText], "issues-backup-2026-12-21.json", {
+        type: "application/json",
+      });
+      await user.upload(input, file);
+
+      expect(screen.getByRole("dialog")).toHaveTextContent(/Replace current issues/i);
+      expect(screen.getByRole("dialog")).toHaveTextContent(/5 issues/i);
+      await user.click(screen.getByRole("button", { name: "Replace issues" }));
+
+      expect(screen.queryByText("Temporary issue")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("article")).toHaveLength(5);
+      expect(JSON.parse(localStorage.getItem(KEYS.issues) ?? "[]")).toHaveLength(5);
+    } finally {
+      createObjectURL.mockRestore();
+      revokeObjectURL.mockRestore();
+      anchorClick.mockRestore();
+    }
+  });
+
+  it("leaves the list unchanged and shows an error for a corrupt backup file", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const beforeCount = screen.getAllByRole("article").length;
+    const beforeStorage = localStorage.getItem(KEYS.issues);
+
+    const input = screen.getByLabelText("Import backup JSON file");
+    const badFile = new File(["{ broken json"], "bad.json", { type: "application/json" });
+    await user.upload(input, badFile);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/not valid JSON/i);
+    expect(screen.getAllByRole("article")).toHaveLength(beforeCount);
+    expect(localStorage.getItem(KEYS.issues)).toBe(beforeStorage);
+
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the current list when the user cancels import confirmation", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const validBackup = JSON.stringify({
+      version: 1,
+      exportedAt: "2026-12-21T10:30:00.000Z",
+      issues: [
+        {
+          id: "imp-1",
+          title: "Imported replacement issue",
+          description: "From backup",
+          status: "open",
+          priority: "high",
+          createdAt: "2026-12-20T09:00:00.000Z",
+          updatedAt: "2026-12-20T09:00:00.000Z",
+          example: false,
+        },
+      ],
+    });
+
+    const input = screen.getByLabelText("Import backup JSON file");
+    const file = new File([validBackup], "backup.json", { type: "application/json" });
+    await user.upload(input, file);
+
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Import 1 issue/i);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Imported replacement issue")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(5);
+
+    // Upload again and confirm this time
+    await user.upload(input, file);
+    await user.click(screen.getByRole("button", { name: "Replace issues" }));
+
+    expect(screen.getByText("Imported replacement issue")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem(KEYS.issues) ?? "[]")).toHaveLength(1);
   });
 });

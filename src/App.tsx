@@ -5,6 +5,7 @@ import { IssueForm } from "./components/IssueForm";
 import { IssueList } from "./components/IssueList";
 import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
+import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import {
   countByStatus,
   createIssue,
@@ -30,6 +31,10 @@ import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { applyMotion, applyTheme, prefersReducedMotion } from "./theme/themes";
 
 type FormMode = { kind: "closed" } | { kind: "create" } | { kind: "edit"; issue: Issue };
+interface PendingImport {
+  issues: Issue[];
+  fileName: string;
+}
 
 export function App() {
   const [theme, setTheme] = useStoredState<ThemeName>(KEYS.theme, themeSchema, preferredTheme());
@@ -40,6 +45,8 @@ export function App() {
   const [sort, setSort] = useStoredState<SortMode>(KEYS.sort, sortSchema, "status");
   const [form, setForm] = useState<FormMode>({ kind: "closed" });
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(
@@ -70,6 +77,33 @@ export function App() {
       setForm({ kind: "closed" });
     }
     setPendingDelete(null);
+  }
+
+  function handleExport() {
+    setBackupError(null);
+    downloadBackup(issues);
+  }
+
+  async function handleImportFile(file: File) {
+    try {
+      const raw = await readFileText(file);
+      const parsed = parseBackup(raw);
+      if (!parsed.ok) {
+        setBackupError(parsed.error);
+        return;
+      }
+      setBackupError(null);
+      setPendingImport({ issues: parsed.issues, fileName: file.name });
+    } catch {
+      setBackupError("Could not read the selected file.");
+    }
+  }
+
+  function confirmImport() {
+    if (!pendingImport) return;
+    commit(pendingImport.issues);
+    setForm({ kind: "closed" });
+    setPendingImport(null);
   }
 
   const visible = useMemo(
@@ -109,7 +143,24 @@ export function App() {
           onNewIssue={() => setForm({ kind: "create" })}
           sort={sort}
           onSortChange={setSort}
+          onExport={handleExport}
+          onImportFile={(file) => {
+            void handleImportFile(file);
+          }}
         />
+
+        {backupError ? (
+          <div role="alert" className="card backup-error">
+            <span>{backupError}</span>
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => setBackupError(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
 
         {form.kind !== "closed" ? (
           <IssueForm
@@ -158,6 +209,16 @@ export function App() {
           confirmLabel="Delete issue"
           onConfirm={confirmDelete}
           onCancel={() => setPendingDelete(null)}
+        />
+      ) : null}
+
+      {pendingImport ? (
+        <ConfirmDialog
+          title="Replace current issues?"
+          message={`Import ${pendingImport.issues.length} issue${pendingImport.issues.length === 1 ? "" : "s"} from “${pendingImport.fileName}”? This will replace your current ${issues.length} issue${issues.length === 1 ? "" : "s"}.`}
+          confirmLabel="Replace issues"
+          onConfirm={confirmImport}
+          onCancel={() => setPendingImport(null)}
         />
       ) : null}
     </div>

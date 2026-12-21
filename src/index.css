@@ -326,6 +326,24 @@ textarea {
   gap: 0.5rem;
 }
 
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.backup-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border-color: var(--danger-border, var(--danger-text));
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
 @media (max-width: 430px) {
   .app {
     padding: 0.75rem 0.75rem 2rem;
@@ -336,7 +354,9 @@ textarea {
   .select-field,
   .select-field select,
   .search,
-  .toolbar > .button {
+  .toolbar > .button,
+  .backup-actions,
+  .backup-actions > .button {
     width: 100%;
   }
 }

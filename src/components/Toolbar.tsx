@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -15,9 +16,22 @@ interface Props {
   formOpen: boolean;
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;
+  onExport: () => void;
+  onImportFile: (file: File) => void;
 }
 
-export function Toolbar({ filters, onChange, onNewIssue, formOpen, sort, onSortChange }: Props) {
+export function Toolbar({
+  filters,
+  onChange,
+  onNewIssue,
+  formOpen,
+  sort,
+  onSortChange,
+  onExport,
+  onImportFile,
+}: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <div className="toolbar">
       <button
@@ -86,6 +100,27 @@ export function Toolbar({ filters, onChange, onNewIssue, formOpen, sort, onSortC
           ))}
         </select>
       </label>
+      <div className="backup-actions">
+        <button type="button" className="button" onClick={onExport}>
+          Export JSON
+        </button>
+        <button type="button" className="button" onClick={() => fileInputRef.current?.click()}>
+          Import JSON
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="Import backup JSON file"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) onImportFile(file);
+          }}
+        />
+      </div>
     </div>
   );
 }
