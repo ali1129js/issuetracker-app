@@ -25,6 +25,15 @@ export const LEGACY_THEMES: Readonly<Record<string, ThemeName>> = {
   darkgrey: "graphite",
 };
 
+export const DUE_FILTERS = ["all", "overdue", "due-this-week"] as const;
+export type DueFilter = (typeof DUE_FILTERS)[number];
+
+export const DUE_FILTER_LABELS: Readonly<Record<DueFilter, string>> = {
+  all: "Any due date",
+  overdue: "Overdue",
+  "due-this-week": "Due this week",
+};
+
 export const SORT_MODES = ["status", "newest", "priority"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
@@ -66,6 +75,7 @@ export interface IssueFilters {
   query: string;
   status: Status | "all";
   priority: Priority | "all";
+  due?: DueFilter;
 }
 
 export const EMPTY_DRAFT: IssueDraft = {
@@ -81,4 +91,5 @@ export const EMPTY_FILTERS: IssueFilters = {
   query: "",
   status: "all",
   priority: "all",
+  due: "all",
 };

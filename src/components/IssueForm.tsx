@@ -14,6 +14,8 @@ interface Props {
 export function IssueForm({ initial, heading, submitLabel, onSubmit, onCancel }: Props) {
   const headingId = useId();
   const titleId = useId();
+  const assigneeId = useId();
+  const dueId = useId();
   const errorId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<IssueDraft>(initial);
@@ -37,6 +39,8 @@ export function IssueForm({ initial, heading, submitLabel, onSubmit, onCancel }:
       ...draft,
       title: draft.title.trim(),
       description: draft.description.trim(),
+      assignee: (draft.assignee ?? "").trim(),
+      dueOn: (draft.dueOn ?? "").trim(),
     });
   }
 
@@ -106,6 +110,53 @@ export function IssueForm({ initial, heading, submitLabel, onSubmit, onCancel }:
           ))}
         </div>
       </fieldset>
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor={assigneeId}>Assignee</label>
+          <div className="field-inline">
+            <input
+              id={assigneeId}
+              name="assignee"
+              maxLength={80}
+              placeholder="Optional (e.g. Alex)"
+              value={draft.assignee ?? ""}
+              onChange={(event) => setDraft({ ...draft, assignee: event.target.value })}
+            />
+            {draft.assignee ? (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label="Clear assignee"
+                onClick={() => setDraft({ ...draft, assignee: "" })}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor={dueId}>Due date</label>
+          <div className="field-inline">
+            <input
+              id={dueId}
+              type="date"
+              name="dueOn"
+              value={draft.dueOn ?? ""}
+              onChange={(event) => setDraft({ ...draft, dueOn: event.target.value })}
+            />
+            {draft.dueOn ? (
+              <button
+                type="button"
+                className="button button-small"
+                aria-label="Clear due date"
+                onClick={() => setDraft({ ...draft, dueOn: "" })}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
       <div className="form-actions">
         <button type="submit" className="button button-primary">
           {submitLabel}

@@ -1,5 +1,7 @@
 import { useRef } from "react";
 import {
+  DUE_FILTER_LABELS,
+  DUE_FILTERS,
   PRIORITIES,
   PRIORITY_LABELS,
   SORT_LABELS,
@@ -7,7 +9,7 @@ import {
   STATUSES,
   STATUS_LABELS,
 } from "../lib/types";
-import type { IssueFilters, Priority, SortMode, Status } from "../lib/types";
+import type { DueFilter, IssueFilters, Priority, SortMode, Status } from "../lib/types";
 
 interface Props {
   filters: IssueFilters;
@@ -87,6 +89,20 @@ export function Toolbar({
           {PRIORITIES.map((priority) => (
             <option key={priority} value={priority}>
               {PRIORITY_LABELS[priority]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-field">
+        <span>Due</span>
+        <select
+          name="due"
+          value={filters.due ?? "all"}
+          onChange={(event) => onChange({ ...filters, due: event.target.value as DueFilter })}
+        >
+          {DUE_FILTERS.map((due) => (
+            <option key={due} value={due}>
+              {DUE_FILTER_LABELS[due]}
             </option>
           ))}
         </select>

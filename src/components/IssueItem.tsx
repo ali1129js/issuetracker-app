@@ -1,14 +1,17 @@
 import { formatCreatedAt } from "../lib/format";
+import { isOverdue } from "../lib/issues";
 import { PRIORITY_LABELS, STATUS_LABELS } from "../lib/types";
 import type { Issue } from "../lib/types";
 
 interface Props {
   issue: Issue;
+  now?: Date;
   onEdit: (issue: Issue) => void;
   onAskDelete: (issue: Issue) => void;
 }
 
-export function IssueItem({ issue, onEdit, onAskDelete }: Props) {
+export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete }: Props) {
+  const overdue = isOverdue(issue, now);
   return (
     <article className="issue card" aria-labelledby={`issue-${issue.id}-title`}>
       <header className="issue-head">
@@ -26,6 +29,19 @@ export function IssueItem({ issue, onEdit, onAskDelete }: Props) {
         </div>
       </header>
       {issue.description ? <p className="issue-desc">{issue.description}</p> : null}
+      {issue.assignee || issue.dueOn ? (
+        <div className="issue-meta">
+          {issue.assignee ? (
+            <span className="issue-assignee">Assigned: {issue.assignee}</span>
+          ) : null}
+          {issue.dueOn ? (
+            <span className={overdue ? "issue-due is-overdue" : "issue-due"}>
+              <time dateTime={issue.dueOn}>Due {issue.dueOn}</time>
+              {overdue ? <span className="badge badge-overdue">Overdue</span> : null}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <footer className="issue-foot">
         <span className="issue-dates">
           <time dateTime={issue.createdAt}>Created {formatCreatedAt(issue.createdAt)}</time>

@@ -36,7 +36,12 @@ interface PendingImport {
   fileName: string;
 }
 
-export function App() {
+export interface AppProps {
+  /** Clock function; tests inject a fixed date for deterministic due-date filtering. */
+  now?: () => Date;
+}
+
+export function App({ now = () => new Date() }: AppProps = {}) {
   const [theme, setTheme] = useStoredState<ThemeName>(KEYS.theme, themeSchema, preferredTheme());
   const [motion, setMotion] = useStoredState<MotionName>(KEYS.motion, motionSchema, "static");
   const reducedMotion = prefersReducedMotion();
@@ -135,13 +140,17 @@ export function App() {
     setPendingImport(null);
   }
 
+  const today = now();
   const visible = useMemo(
-    () => sortIssues(filterIssues(issues, filters), sort),
-    [issues, filters, sort],
+    () => sortIssues(filterIssues(issues, filters, today), sort),
+    [issues, filters, sort, today],
   );
   const counts = countByStatus(issues);
   const hasActiveFilters =
-    filters.query.trim().length > 0 || filters.status !== "all" || filters.priority !== "all";
+    filters.query.trim().length > 0 ||
+    filters.status !== "all" ||
+    filters.priority !== "all" ||
+    (filters.due ?? "all") !== "all";
 
   const formInitial: IssueDraft = form.kind === "edit" ? draftFromIssue(form.issue) : EMPTY_DRAFT;
   const formKey = form.kind === "edit" ? form.issue.id : form.kind;
@@ -224,6 +233,7 @@ export function App() {
             </p>
             <IssueList
               issues={visible}
+              now={today}
               onEdit={(issue) => setForm({ kind: "edit", issue })}
               onAskDelete={setPendingDelete}
             />

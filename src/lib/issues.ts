@@ -145,14 +145,39 @@ export function draftFromIssue(issue: Issue): IssueDraft {
   };
 }
 
-export function filterIssues(issues: readonly Issue[], filters: IssueFilters): Issue[] {
+export function toIsoDay(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function isOverdue(issue: Issue, now: Date = new Date()): boolean {
+  if (issue.status === "done" || !issue.dueOn) return false;
+  return issue.dueOn < toIsoDay(now);
+}
+
+export function isDueThisWeek(issue: Issue, now: Date = new Date()): boolean {
+  if (issue.status === "done" || !issue.dueOn) return false;
+  const today = toIsoDay(now);
+  const weekEnd = toIsoDay(new Date(now.getTime() + 7 * 86_400_000));
+  return issue.dueOn >= today && issue.dueOn <= weekEnd;
+}
+
+export function filterIssues(
+  issues: readonly Issue[],
+  filters: IssueFilters,
+  now: Date = new Date(),
+): Issue[] {
   const query = filters.query.trim().toLowerCase();
+  const dueFilter = filters.due ?? "all";
   return issues.filter((issue) => {
     if (filters.status !== "all" && issue.status !== filters.status) return false;
     if (filters.priority !== "all" && issue.priority !== filters.priority) return false;
+    if (dueFilter === "overdue" && !isOverdue(issue, now)) return false;
+    if (dueFilter === "due-this-week" && !isDueThisWeek(issue, now)) return false;
     if (query.length === 0) return true;
     return (
-      issue.title.toLowerCase().includes(query) || issue.description.toLowerCase().includes(query)
+      issue.title.toLowerCase().includes(query) ||
+      issue.description.toLowerCase().includes(query) ||
+      (issue.assignee ?? "").toLowerCase().includes(query)
     );
   });
 }
