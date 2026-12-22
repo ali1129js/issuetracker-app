@@ -8,6 +8,7 @@ import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
 import { issuesToMarkdown } from "./lib/issuesMarkdown";
+import { buildPrintTitle } from "./lib/printTitle";
 import { isTypingTarget } from "./lib/shortcuts";
 import { parseFiltersFromSearch, syncFiltersToUrl } from "./lib/urlState";
 import {
@@ -195,6 +196,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       </header>
 
       <main id="main" tabIndex={-1} className="app-main">
+        <p className="print-heading">{buildPrintTitle(filters)}</p>
         <Toolbar
           filters={filters}
           onChange={setFilters}
@@ -203,6 +205,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           sort={sort}
           onSortChange={setSort}
           onExport={handleExport}
+          onPrint={() => window.print()}
           onExportCsv={handleExportCsv}
           exportCsvDisabled={visible.length === 0}
           onCopyMarkdown={handleCopyMarkdown}

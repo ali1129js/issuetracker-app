@@ -399,3 +399,26 @@ textarea {
   background: var(--danger, #c62828);
   color: #ffffff;
 }
+
+.print-heading {
+  display: none;
+}
+
+@media print {
+  .skip-link,
+  .theme-tools,
+  .toolbar,
+  .issue-form,
+  .dialog-backdrop,
+  .issue-actions,
+  .copy-status {
+    display: none !important;
+  }
+
+  .print-heading {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 0 1rem;
+  }
+}
