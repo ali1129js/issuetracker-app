@@ -6,6 +6,7 @@ import { IssueList } from "./components/IssueList";
 import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
+import { downloadIssuesCsv } from "./lib/issuesCsv";
 import {
   countByStatus,
   createIssue,
@@ -126,6 +127,10 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     downloadBackup(issues);
   }
 
+  function handleExportCsv() {
+    downloadIssuesCsv(visible, now());
+  }
+
   async function handleImportFile(file: File) {
     try {
       const raw = await readFileText(file);
@@ -190,6 +195,8 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           sort={sort}
           onSortChange={setSort}
           onExport={handleExport}
+          onExportCsv={handleExportCsv}
+          exportCsvDisabled={visible.length === 0}
           onImportFile={(file) => {
             void handleImportFile(file);
           }}

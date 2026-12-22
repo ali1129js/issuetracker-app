@@ -19,6 +19,8 @@ interface Props {
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;
   onExport: () => void;
+  onExportCsv: () => void;
+  exportCsvDisabled?: boolean;
   onImportFile: (file: File) => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -31,6 +33,8 @@ export function Toolbar({
   sort,
   onSortChange,
   onExport,
+  onExportCsv,
+  exportCsvDisabled = false,
   onImportFile,
   searchInputRef,
 }: Props) {
@@ -135,6 +139,9 @@ export function Toolbar({
         </select>
       </label>
       <div className="backup-actions">
+        <button type="button" className="button" onClick={onExportCsv} disabled={exportCsvDisabled}>
+          Export CSV
+        </button>
         <button type="button" className="button" onClick={onExport}>
           Export JSON
         </button>
