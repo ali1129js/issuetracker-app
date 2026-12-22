@@ -7,6 +7,7 @@ import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
+import { parseFiltersFromSearch, syncFiltersToUrl } from "./lib/urlState";
 import {
   countByStatus,
   createIssue,
@@ -47,7 +48,9 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const [motion, setMotion] = useStoredState<MotionName>(KEYS.motion, motionSchema, "static");
   const reducedMotion = prefersReducedMotion();
   const [issues, setIssues] = useState<Issue[]>(() => readIssues());
-  const [filters, setFilters] = useState<IssueFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<IssueFilters>(() =>
+    parseFiltersFromSearch(window.location.search),
+  );
   const [sort, setSort] = useStoredState<SortMode>(KEYS.sort, sortSchema, "status");
   const [form, setForm] = useState<FormMode>({ kind: "closed" });
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
@@ -56,6 +59,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => syncFiltersToUrl(filters), [filters]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
