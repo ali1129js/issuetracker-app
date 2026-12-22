@@ -1,4 +1,5 @@
-import { useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { isTypingTarget, SHORTCUTS } from "../lib/shortcuts";
 import {
   DUE_FILTER_LABELS,
   DUE_FILTERS,
@@ -23,6 +24,7 @@ interface Props {
   exportCsvDisabled?: boolean;
   onImportFile: (file: File) => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
+  dialogBlocked?: boolean;
 }
 
 export function Toolbar({
@@ -37,8 +39,59 @@ export function Toolbar({
   exportCsvDisabled = false,
   onImportFile,
   searchInputRef,
+  dialogBlocked = false,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const closeHelpRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  function openHelp(opener?: HTMLElement | null) {
+    returnFocusRef.current =
+      opener ??
+      (document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : helpButtonRef.current);
+    setHelpOpen(true);
+  }
+
+  function closeHelp() {
+    setHelpOpen(false);
+    const target = returnFocusRef.current ?? helpButtonRef.current;
+    returnFocusRef.current = null;
+    if (target && target.isConnected) {
+      target.focus();
+    }
+  }
+
+  useEffect(() => {
+    if (helpOpen) {
+      closeHelpRef.current?.focus();
+    }
+  }, [helpOpen]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "Escape" && helpOpen) {
+        event.preventDefault();
+        closeHelp();
+        return;
+      }
+      if (event.key === "?") {
+        if (dialogBlocked || isTypingTarget(event.target)) return;
+        event.preventDefault();
+        if (helpOpen) {
+          closeHelp();
+        } else {
+          openHelp();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [dialogBlocked, helpOpen]);
 
   return (
     <div className="toolbar">
@@ -139,6 +192,18 @@ export function Toolbar({
         </select>
       </label>
       <div className="backup-actions">
+        <button
+          ref={helpButtonRef}
+          type="button"
+          className="button"
+          aria-label="Keyboard shortcuts (?)"
+          aria-haspopup="dialog"
+          aria-expanded={helpOpen}
+          aria-keyshortcuts="?"
+          onClick={() => openHelp(helpButtonRef.current)}
+        >
+          ?
+        </button>
         <button type="button" className="button" onClick={onExportCsv} disabled={exportCsvDisabled}>
           Export CSV
         </button>
@@ -162,6 +227,38 @@ export function Toolbar({
           }}
         />
       </div>
+      {helpOpen ? (
+        <div
+          className="dialog-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeHelp();
+          }}
+        >
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shortcuts-help-title"
+          >
+            <h2 id="shortcuts-help-title">Keyboard shortcuts</h2>
+            <dl className="shortcut-list">
+              {SHORTCUTS.map((item) => (
+                <div key={item.keys} className="shortcut-row">
+                  <dt>
+                    <kbd>{item.keys}</kbd>
+                  </dt>
+                  <dd>{item.description}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="dialog-actions">
+              <button ref={closeHelpRef} type="button" className="button" onClick={closeHelp}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

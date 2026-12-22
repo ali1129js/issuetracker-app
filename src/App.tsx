@@ -7,6 +7,7 @@ import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
+import { isTypingTarget } from "./lib/shortcuts";
 import { parseFiltersFromSearch, syncFiltersToUrl } from "./lib/urlState";
 import {
   countByStatus,
@@ -68,19 +69,9 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       const isSearch = event.key === "/";
       if (!isNew && !isSearch) return;
       if (pendingDelete !== null || pendingImport !== null) return;
-      const target = event.target;
-      if (target instanceof HTMLElement) {
-        const tag = target.tagName;
-        if (
-          tag === "INPUT" ||
-          tag === "TEXTAREA" ||
-          tag === "SELECT" ||
-          target.isContentEditable ||
-          target.closest('[contenteditable="true"], [contenteditable=""]') !== null ||
-          target.closest('[role="dialog"]') !== null
-        ) {
-          return;
-        }
+      if (isTypingTarget(event.target)) return;
+      if (event.target instanceof HTMLElement && event.target.closest('[role="dialog"]') !== null) {
+        return;
       }
       event.preventDefault();
       if (isSearch) {
@@ -205,6 +196,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             void handleImportFile(file);
           }}
           searchInputRef={searchInputRef}
+          dialogBlocked={pendingDelete !== null || pendingImport !== null}
         />
 
         {backupError ? (
