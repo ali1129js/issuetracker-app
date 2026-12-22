@@ -46,6 +46,10 @@ export interface Issue {
   createdAt: string;
   /** Set on create and on every edit. Older saved issues get it from createdAt when read. */
   updatedAt: string;
+  /** Optional short text for who owns the issue. Migrated to "" for older rows. */
+  assignee?: string;
+  /** Optional ISO calendar date (YYYY-MM-DD) or "". Migrated to "" for older rows. */
+  dueOn?: string;
   example: boolean;
 }
 
@@ -54,6 +58,8 @@ export interface IssueDraft {
   description: string;
   status: Status;
   priority: Priority;
+  assignee?: string;
+  dueOn?: string;
 }
 
 export interface IssueFilters {
@@ -67,6 +73,8 @@ export const EMPTY_DRAFT: IssueDraft = {
   description: "",
   status: "open",
   priority: "medium",
+  assignee: "",
+  dueOn: "",
 };
 
 export const EMPTY_FILTERS: IssueFilters = {

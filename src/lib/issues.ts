@@ -1,3 +1,4 @@
+import { isValidIsoDate, MAX_ASSIGNEE_LENGTH } from "./storage";
 import type { Issue, IssueDraft, IssueFilters, SortMode } from "./types";
 
 const STATUS_ORDER = { open: 0, "in-progress": 1, done: 2 } as const;
@@ -69,6 +70,19 @@ export function newId(random: () => string = () => crypto.randomUUID()): string 
   return random();
 }
 
+function normalizeAssignee(value: string | undefined): string {
+  return (value ?? "").trim().slice(0, MAX_ASSIGNEE_LENGTH);
+}
+
+function normalizeDueOn(value: string | undefined): string {
+  const trimmed = (value ?? "").trim();
+  if (trimmed === "") return "";
+  if (!isValidIsoDate(trimmed)) {
+    throw new Error("Due date must be a valid YYYY-MM-DD date");
+  }
+  return trimmed;
+}
+
 export function createIssue(draft: IssueDraft, options: { now?: Date; id?: string } = {}): Issue {
   const title = draft.title.trim();
   if (title.length === 0) {
@@ -76,7 +90,9 @@ export function createIssue(draft: IssueDraft, options: { now?: Date; id?: strin
   }
   const now = options.now ?? new Date();
   const id = options.id ?? newId();
-  return {
+  const assignee = normalizeAssignee(draft.assignee);
+  const dueOn = normalizeDueOn(draft.dueOn);
+  const next: Issue = {
     id,
     title,
     description: draft.description.trim(),
@@ -86,6 +102,9 @@ export function createIssue(draft: IssueDraft, options: { now?: Date; id?: strin
     updatedAt: now.toISOString(),
     example: false,
   };
+  if (assignee) next.assignee = assignee;
+  if (dueOn) next.dueOn = dueOn;
+  return next;
 }
 
 /** Applies an edit. createdAt stays, updatedAt becomes now. */
@@ -94,14 +113,21 @@ export function updateIssue(issue: Issue, draft: IssueDraft, options: { now?: Da
   if (title.length === 0) {
     throw new Error("Title is required");
   }
-  return {
-    ...issue,
+  const assignee = normalizeAssignee(draft.assignee);
+  const dueOn = normalizeDueOn(draft.dueOn);
+  const next: Issue = {
+    id: issue.id,
     title,
     description: draft.description.trim(),
     status: draft.status,
     priority: draft.priority,
+    createdAt: issue.createdAt,
     updatedAt: (options.now ?? new Date()).toISOString(),
+    example: issue.example,
   };
+  if (assignee) next.assignee = assignee;
+  if (dueOn) next.dueOn = dueOn;
+  return next;
 }
 
 export function removeIssue(issues: readonly Issue[], id: string): Issue[] {
@@ -114,6 +140,8 @@ export function draftFromIssue(issue: Issue): IssueDraft {
     description: issue.description,
     status: issue.status,
     priority: issue.priority,
+    assignee: issue.assignee ?? "",
+    dueOn: issue.dueOn ?? "",
   };
 }
 

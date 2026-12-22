@@ -1,3 +1,4 @@
+import { isValidIsoDate, issuesSchema } from "../lib/storage";
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_ISSUES } from "../lib/issues";
 import {
@@ -81,5 +82,55 @@ describe("preferredTheme", () => {
   it("follows the operating system", () => {
     expect(preferredTheme((query) => ({ matches: query.includes("dark") }))).toBe("graphite");
     expect(preferredTheme(() => ({ matches: false }))).toBe("khaki");
+  });
+});
+
+describe("optional assignee and dueOn schema and migration (ISS-06)", () => {
+  const baseRow = {
+    id: "legacy-1",
+    title: "Legacy row",
+    description: "Saved before ISS-06",
+    status: "open" as const,
+    priority: "medium" as const,
+    createdAt: "2026-03-10T10:00:00.000Z",
+    updatedAt: "2026-03-10T10:00:00.000Z",
+    example: false,
+  };
+
+  it("migrates legacy rows missing assignee and dueOn without dropping them", () => {
+    localStorage.setItem(KEYS.issues, JSON.stringify([baseRow]));
+    const loaded = readIssues();
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]?.assignee).toBeUndefined();
+    expect(loaded[0]?.dueOn).toBeUndefined();
+  });
+
+  it("accepts valid assignee, valid ISO dueOn, and empty dueOn", () => {
+    const valid = issuesSchema.safeParse([
+      { ...baseRow, assignee: "  Alex  ", dueOn: "2026-12-31" },
+      { ...baseRow, id: "empty-due", assignee: "", dueOn: "" },
+    ]);
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data[0]?.assignee).toBe("Alex");
+      expect(valid.data[0]?.dueOn).toBe("2026-12-31");
+      expect(valid.data[1]?.assignee).toBeUndefined();
+      expect(valid.data[1]?.dueOn).toBeUndefined();
+    }
+  });
+
+  it("rejects invalid calendar dates and non-ISO date strings", () => {
+    expect(isValidIsoDate("2026-02-28")).toBe(true);
+    expect(isValidIsoDate("2024-02-29")).toBe(true);
+    expect(isValidIsoDate("2026-02-29")).toBe(false);
+    expect(isValidIsoDate("2026-02-30")).toBe(false);
+    expect(isValidIsoDate("2026-13-01")).toBe(false);
+    expect(isValidIsoDate("31.12.2026")).toBe(false);
+    expect(isValidIsoDate("not-a-date")).toBe(false);
+
+    for (const bad of ["2026-02-30", "2026-13-01", "12/31/2026", "tomorrow"]) {
+      const parsed = issuesSchema.safeParse([{ ...baseRow, dueOn: bad }]);
+      expect(parsed.success).toBe(false);
+    }
   });
 });

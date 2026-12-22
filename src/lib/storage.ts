@@ -29,6 +29,25 @@ export const themeSchema = z.preprocess(
 
 const isoDate = z.string().refine((value) => !Number.isNaN(Date.parse(value)), "invalid date");
 
+export const MAX_ASSIGNEE_LENGTH = 80;
+
+/** Strict YYYY-MM-DD calendar date check (rejects 2026-02-30, 2026-13-01, etc.). */
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+const optionalAssignee = z.string().trim().max(MAX_ASSIGNEE_LENGTH).optional();
+const optionalDueOn = z
+  .string()
+  .refine((value) => value === "" || isValidIsoDate(value), "invalid due date")
+  .optional();
+
 const issueSchema = z
   .object({
     id: z.string().min(1),
@@ -38,10 +57,26 @@ const issueSchema = z
     priority: z.enum(PRIORITIES),
     createdAt: isoDate,
     updatedAt: isoDate.optional(),
+    assignee: optionalAssignee,
+    dueOn: optionalDueOn,
     example: z.boolean(),
   })
-  // Issues saved before ISS-04 have no updatedAt: migrate on read, never drop them.
-  .transform((issue) => ({ ...issue, updatedAt: issue.updatedAt ?? issue.createdAt }));
+  // Issues saved before ISS-04/ISS-06 may lack updatedAt, assignee, or dueOn: migrate on read, never drop them.
+  .transform((issue) => {
+    const next: Issue = {
+      id: issue.id,
+      title: issue.title,
+      description: issue.description,
+      status: issue.status,
+      priority: issue.priority,
+      createdAt: issue.createdAt,
+      updatedAt: issue.updatedAt ?? issue.createdAt,
+      example: issue.example,
+    };
+    if (issue.assignee) next.assignee = issue.assignee;
+    if (issue.dueOn) next.dueOn = issue.dueOn;
+    return next;
+  });
 
 export const issuesSchema = z.array(issueSchema);
 
