@@ -39,9 +39,14 @@ export function Toolbar({
         className="button button-primary"
         onClick={onNewIssue}
         aria-expanded={formOpen}
+        aria-keyshortcuts="n"
+        aria-describedby="new-issue-shortcut-hint"
       >
         New issue
       </button>
+      <span id="new-issue-shortcut-hint" className="sr-only">
+        Press N to start a new issue
+      </span>
       <label className="search">
         <span className="sr-only">Search issues</span>
         <input

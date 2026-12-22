@@ -49,6 +49,35 @@ export function App() {
   const [backupError, setBackupError] = useState<string | null>(null);
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "n") return;
+      if (pendingDelete !== null || pendingImport !== null) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable ||
+          target.closest('[role="dialog"]') !== null
+        ) {
+          return;
+        }
+      }
+      event.preventDefault();
+      if (form.kind === "create") {
+        document.querySelector<HTMLInputElement>('form input[name="title"]')?.focus();
+      } else {
+        setForm({ kind: "create" });
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [form.kind, pendingDelete, pendingImport]);
   useEffect(
     () => applyMotion(motion, document.documentElement, reducedMotion),
     [motion, reducedMotion],
