@@ -290,8 +290,9 @@ describe("JSON backup export and import (ISS-02)", () => {
       });
       await user.upload(input, file);
 
-      expect(screen.getByRole("dialog")).toHaveTextContent(/Replace current issues/i);
-      expect(screen.getByRole("dialog")).toHaveTextContent(/5 issues/i);
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent(/Replace current issues/i);
+      expect(dialog).toHaveTextContent(/5 issues/i);
       await user.click(screen.getByRole("button", { name: "Replace issues" }));
 
       expect(screen.queryByText("Temporary issue")).not.toBeInTheDocument();
@@ -314,6 +315,7 @@ describe("JSON backup export and import (ISS-02)", () => {
     const badFile = new File(["{ broken json"], "bad.json", { type: "application/json" });
     await user.upload(input, badFile);
 
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not valid JSON/i);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/not valid JSON/i);
     expect(screen.getAllByRole("article")).toHaveLength(beforeCount);
@@ -347,7 +349,7 @@ describe("JSON backup export and import (ISS-02)", () => {
     const file = new File([validBackup], "backup.json", { type: "application/json" });
     await user.upload(input, file);
 
-    expect(screen.getByRole("dialog")).toHaveTextContent(/Import 1 issue/i);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(/Import 1 issue/i);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -356,6 +358,7 @@ describe("JSON backup export and import (ISS-02)", () => {
 
     // Upload again and confirm this time
     await user.upload(input, file);
+    await screen.findByRole("dialog");
     await user.click(screen.getByRole("button", { name: "Replace issues" }));
 
     expect(screen.getByText("Imported replacement issue")).toBeInTheDocument();
