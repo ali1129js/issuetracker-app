@@ -7,6 +7,7 @@ import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
+import { issuesToMarkdown } from "./lib/issuesMarkdown";
 import { isTypingTarget } from "./lib/shortcuts";
 import { parseFiltersFromSearch, syncFiltersToUrl } from "./lib/urlState";
 import {
@@ -126,6 +127,18 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     downloadIssuesCsv(visible, now());
   }
 
+  async function handleCopyMarkdown(): Promise<boolean> {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(issuesToMarkdown(visible));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleImportFile(file: File) {
     try {
       const raw = await readFileText(file);
@@ -192,6 +205,8 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           onExport={handleExport}
           onExportCsv={handleExportCsv}
           exportCsvDisabled={visible.length === 0}
+          onCopyMarkdown={handleCopyMarkdown}
+          copyMarkdownDisabled={visible.length === 0}
           onImportFile={(file) => {
             void handleImportFile(file);
           }}

@@ -1,0 +1,31 @@
+import { formatCreatedAt } from "./format";
+import { PRIORITY_LABELS, STATUS_LABELS } from "./types";
+import type { Issue } from "./types";
+
+/** Escapes characters that would break a Markdown table cell. */
+export function escapeMarkdownCell(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
+/** Pure formatter: filtered & sorted issues as a Markdown table. */
+export function issuesToMarkdown(issues: readonly Issue[]): string {
+  const lines: string[] = [`# Issues (${issues.length})`, ""];
+  if (issues.length === 0) {
+    lines.push("No issues match the current filters.");
+    return `${lines.join("\n")}\n`;
+  }
+  lines.push(
+    "| Title | Status | Priority | Assignee | Due | Created |",
+    "| --- | --- | --- | --- | --- | --- |",
+  );
+  for (const issue of issues) {
+    const title = escapeMarkdownCell(issue.title);
+    const status = escapeMarkdownCell(STATUS_LABELS[issue.status]);
+    const priority = escapeMarkdownCell(PRIORITY_LABELS[issue.priority]);
+    const assignee = issue.assignee?.trim() ? escapeMarkdownCell(issue.assignee.trim()) : "—";
+    const due = issue.dueOn?.trim() ? escapeMarkdownCell(issue.dueOn.trim()) : "—";
+    const created = escapeMarkdownCell(formatCreatedAt(issue.createdAt));
+    lines.push(`| ${title} | ${status} | ${priority} | ${assignee} | ${due} | ${created} |`);
+  }
+  return `${lines.join("\n")}\n`;
+}

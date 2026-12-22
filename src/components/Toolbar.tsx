@@ -22,6 +22,8 @@ interface Props {
   onExport: () => void;
   onExportCsv: () => void;
   exportCsvDisabled?: boolean;
+  onCopyMarkdown?: () => Promise<boolean> | boolean;
+  copyMarkdownDisabled?: boolean;
   onImportFile: (file: File) => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
   dialogBlocked?: boolean;
@@ -37,6 +39,8 @@ export function Toolbar({
   onExport,
   onExportCsv,
   exportCsvDisabled = false,
+  onCopyMarkdown,
+  copyMarkdownDisabled = false,
   onImportFile,
   searchInputRef,
   dialogBlocked = false,
@@ -46,6 +50,17 @@ export function Toolbar({
   const closeHelpRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+
+  async function handleCopyMarkdownClick() {
+    if (!onCopyMarkdown) return;
+    try {
+      const ok = await onCopyMarkdown();
+      setCopyStatus(ok ? "Copied filtered issues as Markdown." : "Could not copy issues.");
+    } catch {
+      setCopyStatus("Could not copy issues.");
+    }
+  }
 
   function openHelp(opener?: HTMLElement | null) {
     returnFocusRef.current =
@@ -204,6 +219,16 @@ export function Toolbar({
         >
           ?
         </button>
+        {onCopyMarkdown ? (
+          <button
+            type="button"
+            className="button"
+            onClick={() => void handleCopyMarkdownClick()}
+            disabled={copyMarkdownDisabled}
+          >
+            Copy as Markdown
+          </button>
+        ) : null}
         <button type="button" className="button" onClick={onExportCsv} disabled={exportCsvDisabled}>
           Export CSV
         </button>
@@ -227,6 +252,11 @@ export function Toolbar({
           }}
         />
       </div>
+      {copyStatus ? (
+        <p role="status" aria-live="polite" className="copy-status">
+          {copyStatus}
+        </p>
+      ) : null}
       {helpOpen ? (
         <div
           className="dialog-backdrop"
