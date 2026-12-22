@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { EmptyState } from "./components/EmptyState";
 import { IssueForm } from "./components/IssueForm";
@@ -52,13 +52,16 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => applyTheme(theme), [theme]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key.toLowerCase() !== "n") return;
+      const isNew = event.key.toLowerCase() === "n";
+      const isSearch = event.key === "/";
+      if (!isNew && !isSearch) return;
       if (pendingDelete !== null || pendingImport !== null) return;
       const target = event.target;
       if (target instanceof HTMLElement) {
@@ -68,12 +71,17 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           tag === "TEXTAREA" ||
           tag === "SELECT" ||
           target.isContentEditable ||
+          target.closest('[contenteditable="true"], [contenteditable=""]') !== null ||
           target.closest('[role="dialog"]') !== null
         ) {
           return;
         }
       }
       event.preventDefault();
+      if (isSearch) {
+        searchInputRef.current?.focus();
+        return;
+      }
       if (form.kind === "create") {
         document.querySelector<HTMLInputElement>('form input[name="title"]')?.focus();
       } else {
@@ -185,6 +193,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           onImportFile={(file) => {
             void handleImportFile(file);
           }}
+          searchInputRef={searchInputRef}
         />
 
         {backupError ? (

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import {
   DUE_FILTER_LABELS,
   DUE_FILTERS,
@@ -20,6 +20,7 @@ interface Props {
   onSortChange: (sort: SortMode) => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function Toolbar({
@@ -31,6 +32,7 @@ export function Toolbar({
   onSortChange,
   onExport,
   onImportFile,
+  searchInputRef,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,11 +54,22 @@ export function Toolbar({
       <label className="search">
         <span className="sr-only">Search issues</span>
         <input
+          ref={searchInputRef}
           type="search"
           name="search"
           placeholder="Search title or description"
+          aria-keyshortcuts="/"
           value={filters.query}
           onChange={(event) => onChange({ ...filters, query: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              if (filters.query.length > 0) {
+                onChange({ ...filters, query: "" });
+              }
+              event.currentTarget.blur();
+            }
+          }}
         />
       </label>
       <label className="select-field">
