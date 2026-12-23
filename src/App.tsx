@@ -6,6 +6,7 @@ import { IssueList } from "./components/IssueList";
 import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
+import { countActiveFilters, defaultFilters } from "./lib/filterState";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
 import { issuesToMarkdown } from "./lib/issuesMarkdown";
 import { buildPrintTitle } from "./lib/printTitle";
@@ -30,7 +31,7 @@ import {
   writeIssues,
 } from "./lib/storage";
 import type { Issue, IssueDraft, IssueFilters, MotionName, SortMode, ThemeName } from "./lib/types";
-import { EMPTY_DRAFT, EMPTY_FILTERS } from "./lib/types";
+import { EMPTY_DRAFT } from "./lib/types";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { applyMotion, applyTheme, prefersReducedMotion } from "./theme/themes";
@@ -168,11 +169,11 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     [issues, filters, sort, today],
   );
   const counts = countByStatus(issues);
-  const hasActiveFilters =
-    filters.query.trim().length > 0 ||
-    filters.status !== "all" ||
-    filters.priority !== "all" ||
-    (filters.due ?? "all") !== "all";
+  const hasActiveFilters = countActiveFilters(filters) > 0;
+
+  function handleClearFilters() {
+    setFilters(defaultFilters());
+  }
 
   const formInitial: IssueDraft = form.kind === "edit" ? draftFromIssue(form.issue) : EMPTY_DRAFT;
   const formKey = form.kind === "edit" ? form.issue.id : form.kind;
@@ -200,6 +201,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
         <Toolbar
           filters={filters}
           onChange={setFilters}
+          onClearFilters={handleClearFilters}
           formOpen={form.kind !== "closed"}
           onNewIssue={() => setForm({ kind: "create" })}
           sort={sort}
@@ -253,7 +255,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             title="No matching issues"
             message="Nothing matches the current search or filters."
             {...(hasActiveFilters
-              ? { actionLabel: "Clear filters", onAction: () => setFilters(EMPTY_FILTERS) }
+              ? { actionLabel: "Clear filters", onAction: handleClearFilters }
               : {})}
           />
         ) : (

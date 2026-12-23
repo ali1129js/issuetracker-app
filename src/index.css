@@ -422,3 +422,23 @@ textarea {
     margin: 0 0 1rem;
   }
 }
+
+.clear-filters-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--accent, currentColor);
+  color: var(--accent-text, #fff);
+}

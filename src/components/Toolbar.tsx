@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { countActiveFilters, defaultFilters } from "../lib/filterState";
 import { isTypingTarget, SHORTCUTS } from "../lib/shortcuts";
 import {
   DUE_FILTER_LABELS,
@@ -15,6 +16,7 @@ import type { DueFilter, IssueFilters, Priority, SortMode, Status } from "../lib
 interface Props {
   filters: IssueFilters;
   onChange: (filters: IssueFilters) => void;
+  onClearFilters?: () => void;
   onNewIssue: () => void;
   formOpen: boolean;
   sort: SortMode;
@@ -33,6 +35,7 @@ interface Props {
 export function Toolbar({
   filters,
   onChange,
+  onClearFilters,
   onNewIssue,
   formOpen,
   sort,
@@ -53,6 +56,7 @@ export function Toolbar({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const activeFilterCount = countActiveFilters(filters);
 
   async function handleCopyMarkdownClick() {
     if (!onCopyMarkdown) return;
@@ -208,6 +212,18 @@ export function Toolbar({
           ))}
         </select>
       </label>
+      {activeFilterCount > 0 ? (
+        <button
+          type="button"
+          className="button clear-filters-button"
+          onClick={() => (onClearFilters ? onClearFilters() : onChange(defaultFilters()))}
+        >
+          Clear filters{" "}
+          <span className="filter-badge" aria-label={`${activeFilterCount} active`}>
+            {activeFilterCount}
+          </span>
+        </button>
+      ) : null}
       <div className="backup-actions">
         <button
           ref={helpButtonRef}
