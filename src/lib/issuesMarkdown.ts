@@ -29,3 +29,24 @@ export function issuesToMarkdown(issues: readonly Issue[]): string {
   }
   return `${lines.join("\n")}\n`;
 }
+
+/** ISS-21: file name for the Markdown download, dated like the CSV export. */
+export function issuesMarkdownFilename(now: Date = new Date()): string {
+  const date = now.toISOString().slice(0, 10);
+  return `issues-${date}.md`;
+}
+
+/** ISS-21: saves the same Markdown that Copy as Markdown copies, as a .md file. */
+export function downloadIssuesMarkdown(issues: readonly Issue[], now: Date = new Date()): string {
+  const filename = issuesMarkdownFilename(now);
+  const blob = new Blob([issuesToMarkdown(issues)], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return filename;
+}

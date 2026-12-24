@@ -9,7 +9,7 @@ import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { countActiveFilters, defaultFilters } from "./lib/filterState";
 import { computeIssueStats } from "./lib/issueStats";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
-import { issuesToMarkdown } from "./lib/issuesMarkdown";
+import { downloadIssuesMarkdown, issuesToMarkdown } from "./lib/issuesMarkdown";
 import { buildPrintTitle } from "./lib/printTitle";
 import { isTypingTarget } from "./lib/shortcuts";
 import { parseFiltersFromSearch, syncFiltersToUrl } from "./lib/urlState";
@@ -130,6 +130,10 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     downloadIssuesCsv(visible, now());
   }
 
+  function handleDownloadMarkdown() {
+    downloadIssuesMarkdown(visible, now());
+  }
+
   async function handleCopyMarkdown(): Promise<boolean> {
     if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
       return false;
@@ -214,6 +218,8 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           exportCsvDisabled={visible.length === 0}
           onCopyMarkdown={handleCopyMarkdown}
           copyMarkdownDisabled={visible.length === 0}
+          onDownloadMarkdown={handleDownloadMarkdown}
+          downloadMarkdownDisabled={visible.length === 0}
           onImportFile={(file) => {
             void handleImportFile(file);
           }}

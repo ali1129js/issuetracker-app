@@ -26,6 +26,8 @@ interface Props {
   exportCsvDisabled?: boolean;
   onCopyMarkdown?: () => Promise<boolean> | boolean;
   copyMarkdownDisabled?: boolean;
+  onDownloadMarkdown?: () => void;
+  downloadMarkdownDisabled?: boolean;
   onImportFile: (file: File) => void;
   onPrint?: () => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
@@ -45,6 +47,8 @@ export function Toolbar({
   exportCsvDisabled = false,
   onCopyMarkdown,
   copyMarkdownDisabled = false,
+  onDownloadMarkdown,
+  downloadMarkdownDisabled = false,
   onImportFile,
   onPrint,
   searchInputRef,
@@ -245,6 +249,16 @@ export function Toolbar({
             disabled={copyMarkdownDisabled}
           >
             Copy as Markdown
+          </button>
+        ) : null}
+        {onDownloadMarkdown ? (
+          <button
+            type="button"
+            className="button"
+            onClick={onDownloadMarkdown}
+            disabled={downloadMarkdownDisabled}
+          >
+            Download .md
           </button>
         ) : null}
         <button
