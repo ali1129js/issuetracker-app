@@ -7,6 +7,7 @@ import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
 import { countActiveFilters, defaultFilters } from "./lib/filterState";
+import { computeIssueStats } from "./lib/issueStats";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
 import { issuesToMarkdown } from "./lib/issuesMarkdown";
 import { buildPrintTitle } from "./lib/printTitle";
@@ -169,6 +170,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     [issues, filters, sort, today],
   );
   const counts = countByStatus(issues);
+  const visibleStats = computeIssueStats(visible, today);
   const hasActiveFilters = countActiveFilters(filters) > 0;
 
   function handleClearFilters() {
@@ -263,6 +265,40 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             <p className="result-count" aria-live="polite">
               Showing {visible.length} of {issues.length} issue{issues.length === 1 ? "" : "s"}
             </p>
+            <dl className="issue-stats" aria-label="Filtered issue stats" data-testid="issue-stats">
+              <div className="issue-stat">
+                <dt>Shown</dt>
+                <dd>{visibleStats.total}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>Open</dt>
+                <dd>{visibleStats.byStatus.open}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>In progress</dt>
+                <dd>{visibleStats.byStatus["in-progress"]}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>Closed</dt>
+                <dd>{visibleStats.byStatus.done}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>High</dt>
+                <dd>{visibleStats.byPriority.high}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>Medium</dt>
+                <dd>{visibleStats.byPriority.medium}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>Low</dt>
+                <dd>{visibleStats.byPriority.low}</dd>
+              </div>
+              <div className="issue-stat">
+                <dt>Overdue</dt>
+                <dd>{visibleStats.overdue}</dd>
+              </div>
+            </dl>
             <IssueList
               issues={visible}
               now={today}

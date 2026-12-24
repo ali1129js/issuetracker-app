@@ -442,3 +442,32 @@ textarea {
   background: var(--accent, currentColor);
   color: var(--accent-text, #fff);
 }
+
+/* ISS-19: stats strip for the filtered issues */
+.issue-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 0.5rem;
+}
+.issue-stat {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+.issue-stat dt {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.issue-stat dd {
+  margin: 0;
+  font-weight: 700;
+}
+@media print {
+  .issue-stats {
+    break-inside: avoid;
+  }
+}
