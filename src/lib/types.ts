@@ -34,12 +34,13 @@ export const DUE_FILTER_LABELS: Readonly<Record<DueFilter, string>> = {
   "due-this-week": "Due this week",
 };
 
-export const SORT_MODES = ["status", "newest", "priority", "due", "title"] as const;
+export const SORT_MODES = ["status", "newest", "oldest", "priority", "due", "title"] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
 export const SORT_LABELS: Readonly<Record<SortMode, string>> = {
   status: "Status, then newest",
   newest: "Newest first",
+  oldest: "Oldest first",
   priority: "Priority (high to low)",
   due: "Due date (soonest first)",
   title: "Title (A to Z)",
