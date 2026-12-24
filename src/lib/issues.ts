@@ -186,12 +186,23 @@ export function filterIssues(
  * "Newest" means the latest updatedAt (an edit counts), then the latest createdAt.
  * "status" (the default): open, then in progress, then done; within a status, newest first.
  * "newest": newest first across all statuses. "priority": high, then medium, then low; newest first on a tie.
+ * "due": soonest due date first; issues without a due date go last; newest first on a tie.
  */
 export function sortIssues(issues: readonly Issue[], mode: SortMode = "status"): Issue[] {
   const newestFirst = (a: Issue, b: Issue) =>
     b.updatedAt.localeCompare(a.updatedAt) || b.createdAt.localeCompare(a.createdAt);
   return [...issues].sort((a, b) => {
     if (mode === "newest") return newestFirst(a, b);
+    if (mode === "due") {
+      // Soonest due date first; issues without a due date go last, newest first among them.
+      if (a.dueOn && b.dueOn) {
+        const due = a.dueOn.localeCompare(b.dueOn);
+        return due !== 0 ? due : newestFirst(a, b);
+      }
+      if (a.dueOn) return -1;
+      if (b.dueOn) return 1;
+      return newestFirst(a, b);
+    }
     if (mode === "priority") {
       const priority = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
       return priority !== 0 ? priority : newestFirst(a, b);
