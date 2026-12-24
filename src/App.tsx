@@ -19,6 +19,7 @@ import {
   draftFromIssue,
   filterIssues,
   removeIssue,
+  setIssueStatus,
   sortIssues,
   updateIssue,
 } from "./lib/issues";
@@ -110,6 +111,19 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       commit([...issues, createIssue(draft)]);
     }
     setForm({ kind: "closed" });
+  }
+
+  // ISS-23: quick status toggle from the issue card, saved through the same commit path.
+  const [doneStatus, setDoneStatus] = useState("");
+
+  function handleToggleDone(issue: Issue) {
+    const reopen = issue.status === "done";
+    const next = setIssueStatus(issue, reopen ? "open" : "done", { now: now() });
+    commit(issues.map((item) => (item.id === issue.id ? next : item)));
+    if (form.kind === "edit" && form.issue.id === issue.id) {
+      setForm({ kind: "edit", issue: next });
+    }
+    setDoneStatus((reopen ? "Reopened: " : "Marked done: ") + issue.title);
   }
 
   function confirmDelete() {
@@ -310,10 +324,17 @@ export function App({ now = () => new Date() }: AppProps = {}) {
               now={today}
               onEdit={(issue) => setForm({ kind: "edit", issue })}
               onAskDelete={setPendingDelete}
+              onToggleDone={handleToggleDone}
             />
           </>
         )}
       </main>
+
+      {doneStatus ? (
+        <p role="status" aria-live="polite" className="sr-only" data-testid="done-status">
+          {doneStatus}
+        </p>
+      ) : null}
 
       {pendingDelete ? (
         <ConfirmDialog

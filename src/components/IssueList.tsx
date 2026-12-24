@@ -6,9 +6,10 @@ interface Props {
   now?: Date;
   onEdit: (issue: Issue) => void;
   onAskDelete: (issue: Issue) => void;
+  onToggleDone?: (issue: Issue) => void;
 }
 
-export function IssueList({ issues, now, onEdit, onAskDelete }: Props) {
+export function IssueList({ issues, now, onEdit, onAskDelete, onToggleDone }: Props) {
   return (
     <ul className="issue-list">
       {issues.map((issue) => (
@@ -18,6 +19,7 @@ export function IssueList({ issues, now, onEdit, onAskDelete }: Props) {
             {...(now ? { now } : {})}
             onEdit={onEdit}
             onAskDelete={onAskDelete}
+            {...(onToggleDone ? { onToggleDone } : {})}
           />
         </li>
       ))}

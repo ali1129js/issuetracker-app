@@ -8,9 +8,12 @@ interface Props {
   now?: Date;
   onEdit: (issue: Issue) => void;
   onAskDelete: (issue: Issue) => void;
+  /** ISS-23: "Mark done" (status -> done) or, when done, "Reopen" (status -> open). */
+  onToggleDone?: (issue: Issue) => void;
 }
 
-export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete }: Props) {
+export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onToggleDone }: Props) {
+  const done = issue.status === "done";
   const overdue = isOverdue(issue, now);
   return (
     <article className="issue card" aria-labelledby={`issue-${issue.id}-title`}>
@@ -53,6 +56,16 @@ export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete }: Prop
           ) : null}
         </span>
         <div className="issue-actions">
+          {onToggleDone ? (
+            <button
+              type="button"
+              className="button button-small"
+              aria-label={(done ? "Reopen: " : "Mark done: ") + issue.title}
+              onClick={() => onToggleDone(issue)}
+            >
+              {done ? "Reopen" : "Mark done"}
+            </button>
+          ) : null}
           <button type="button" className="button button-small" onClick={() => onEdit(issue)}>
             Edit
           </button>

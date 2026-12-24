@@ -1,5 +1,5 @@
 import { isValidIsoDate, MAX_ASSIGNEE_LENGTH } from "./storage";
-import type { Issue, IssueDraft, IssueFilters, SortMode } from "./types";
+import type { Issue, IssueDraft, IssueFilters, SortMode, Status } from "./types";
 
 const STATUS_ORDER = { open: 0, "in-progress": 1, done: 2 } as const;
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
@@ -128,6 +128,14 @@ export function updateIssue(issue: Issue, draft: IssueDraft, options: { now?: Da
   if (assignee) next.assignee = assignee;
   if (dueOn) next.dueOn = dueOn;
   return next;
+}
+
+/**
+ * ISS-23: sets only the status, through the same edit path as the form,
+ * so createdAt and the other fields stay and updatedAt becomes now.
+ */
+export function setIssueStatus(issue: Issue, status: Status, options: { now?: Date } = {}): Issue {
+  return updateIssue(issue, { ...draftFromIssue(issue), status }, options);
 }
 
 export function removeIssue(issues: readonly Issue[], id: string): Issue[] {
