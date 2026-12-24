@@ -187,12 +187,17 @@ export function filterIssues(
  * "status" (the default): open, then in progress, then done; within a status, newest first.
  * "newest": newest first across all statuses. "priority": high, then medium, then low; newest first on a tie.
  * "due": soonest due date first; issues without a due date go last; newest first on a tie.
+ * "title" (ISS-22): title A to Z, case-insensitive locale compare; newest first on a tie.
  */
 export function sortIssues(issues: readonly Issue[], mode: SortMode = "status"): Issue[] {
   const newestFirst = (a: Issue, b: Issue) =>
     b.updatedAt.localeCompare(a.updatedAt) || b.createdAt.localeCompare(a.createdAt);
   return [...issues].sort((a, b) => {
     if (mode === "newest") return newestFirst(a, b);
+    if (mode === "title") {
+      const title = a.title.localeCompare(b.title, undefined, { sensitivity: "accent" });
+      return title !== 0 ? title : newestFirst(a, b);
+    }
     if (mode === "due") {
       // Soonest due date first; issues without a due date go last, newest first among them.
       if (a.dueOn && b.dueOn) {
