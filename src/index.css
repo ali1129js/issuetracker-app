@@ -411,7 +411,8 @@ textarea {
   .issue-form,
   .dialog-backdrop,
   .issue-actions,
-  .copy-status {
+  .copy-status,
+  .issue-copy-status {
     display: none !important;
   }
 
@@ -470,4 +471,9 @@ textarea {
   .issue-stats {
     break-inside: avoid;
   }
+}
+
+.issue-copy-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
 }

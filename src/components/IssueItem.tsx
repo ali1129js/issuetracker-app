@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { formatCreatedAt } from "../lib/format";
+import { formatIssueText } from "../lib/issueText";
 import { isOverdue } from "../lib/issues";
 import { PRIORITY_LABELS, STATUS_LABELS } from "../lib/types";
 import type { Issue } from "../lib/types";
@@ -12,9 +14,52 @@ interface Props {
   onToggleDone?: (issue: Issue) => void;
 }
 
+/** ISS-25: how long the Copy button reads "Copied" after a successful copy. */
+const COPIED_MS = 2000;
+
+type CopyState = "idle" | "copied" | "failed";
+
+async function copyText(text: string): Promise<boolean> {
+  if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onToggleDone }: Props) {
   const done = issue.status === "done";
   const overdue = isOverdue(issue, now);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
+
+  async function handleCopy() {
+    const ok = await copyText(formatIssueText(issue));
+    if (copiedTimer.current !== null) {
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = null;
+    }
+    if (!ok) {
+      setCopyState("failed");
+      return;
+    }
+    setCopyState("copied");
+    copiedTimer.current = setTimeout(() => {
+      copiedTimer.current = null;
+      setCopyState("idle");
+    }, COPIED_MS);
+  }
   return (
     <article className="issue card" aria-labelledby={`issue-${issue.id}-title`}>
       <header className="issue-head">
@@ -56,6 +101,14 @@ export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onTogg
           ) : null}
         </span>
         <div className="issue-actions">
+          <button
+            type="button"
+            className="button button-small"
+            aria-label={"Copy issue: " + issue.title}
+            onClick={() => void handleCopy()}
+          >
+            {copyState === "copied" ? "Copied" : "Copy"}
+          </button>
           {onToggleDone ? (
             <button
               type="button"
@@ -78,6 +131,19 @@ export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onTogg
           </button>
         </div>
       </footer>
+      {/* Always mounted so screen readers announce the change; no role="status" so the
+          existing single-status queries in tests keep matching only their own region. */}
+      <p
+        aria-live="polite"
+        className={copyState === "failed" ? "issue-copy-status" : "sr-only"}
+        data-testid="issue-copy-status"
+      >
+        {copyState === "copied"
+          ? "Copied issue: " + issue.title
+          : copyState === "failed"
+            ? "Could not copy issue: " + issue.title
+            : ""}
+      </p>
     </article>
   );
 }
