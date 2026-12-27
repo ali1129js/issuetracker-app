@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { countActiveFilters, defaultFilters } from "../lib/filterState";
+import { countActiveFilters, defaultFilters, withAssigneeFilter } from "../lib/filterState";
 import { isTypingTarget, SHORTCUTS } from "../lib/shortcuts";
 import {
   DUE_FILTER_LABELS,
@@ -15,6 +15,7 @@ import type { DueFilter, IssueFilters, Priority, SortMode, Status } from "../lib
 
 interface Props {
   filters: IssueFilters;
+  assignees?: readonly string[];
   onChange: (filters: IssueFilters) => void;
   onClearFilters?: () => void;
   onNewIssue: () => void;
@@ -36,6 +37,7 @@ interface Props {
 
 export function Toolbar({
   filters,
+  assignees = [],
   onChange,
   onClearFilters,
   onNewIssue,
@@ -198,6 +200,37 @@ export function Toolbar({
           {DUE_FILTERS.map((due) => (
             <option key={due} value={due}>
               {DUE_FILTER_LABELS[due]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="select-field">
+        <span>Assignee</span>
+        <select
+          name="assignee"
+          value={
+            filters.assignee?.kind === "person"
+              ? `person:${filters.assignee.name}`
+              : filters.assignee?.kind === "unassigned"
+                ? "unassigned"
+                : "all"
+          }
+          onChange={(event) => {
+            const value = event.target.value;
+            const assignee =
+              value === "unassigned"
+                ? ({ kind: "unassigned" } as const)
+                : value.startsWith("person:")
+                  ? ({ kind: "person", name: value.slice("person:".length) } as const)
+                  : ({ kind: "all" } as const);
+            onChange(withAssigneeFilter(filters, assignee));
+          }}
+        >
+          <option value="all">All</option>
+          <option value="unassigned">Unassigned</option>
+          {assignees.map((name) => (
+            <option key={name} value={`person:${name}`}>
+              {name}
             </option>
           ))}
         </select>

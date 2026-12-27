@@ -1,5 +1,6 @@
 import { isValidIsoDate, MAX_ASSIGNEE_LENGTH } from "./storage";
 import type { Issue, IssueDraft, IssueFilters, SortMode, Status } from "./types";
+import { matchesAssignee, resolveAssigneeFilter } from "./filterState";
 
 const STATUS_ORDER = { open: 0, "in-progress": 1, done: 2 } as const;
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
@@ -176,11 +177,13 @@ export function filterIssues(
 ): Issue[] {
   const query = filters.query.trim().toLowerCase();
   const dueFilter = filters.due ?? "all";
+  const assignee = resolveAssigneeFilter(filters, issues).assignee;
   return issues.filter((issue) => {
     if (filters.status !== "all" && issue.status !== filters.status) return false;
     if (filters.priority !== "all" && issue.priority !== filters.priority) return false;
     if (dueFilter === "overdue" && !isOverdue(issue, now)) return false;
     if (dueFilter === "due-this-week" && !isDueThisWeek(issue, now)) return false;
+    if (!matchesAssignee(issue, assignee)) return false;
     if (query.length === 0) return true;
     return (
       issue.title.toLowerCase().includes(query) ||

@@ -13,6 +13,11 @@ export function buildPrintTitle(filters: IssueFilters): string {
   if (due !== "all") {
     parts.push(DUE_FILTER_LABELS[due]);
   }
+  if (filters.assignee?.kind === "person") {
+    parts.push(filters.assignee.name);
+  } else if (filters.assignee?.kind === "unassigned") {
+    parts.push("Unassigned");
+  }
   const query = filters.query.trim();
   if (query) {
     parts.push(`"${query}"`);

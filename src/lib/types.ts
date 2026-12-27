@@ -74,11 +74,16 @@ export interface IssueDraft {
   dueOn?: string;
 }
 
+/** ISS-26: a tagged value keeps people named "all" or "unassigned" distinct from the fixed options. */
+export type AssigneeFilter =
+  { kind: "all" } | { kind: "unassigned" } | { kind: "person"; name: string };
+
 export interface IssueFilters {
   query: string;
   status: Status | "all";
   priority: Priority | "all";
   due?: DueFilter;
+  assignee?: AssigneeFilter;
 }
 
 export const EMPTY_DRAFT: IssueDraft = {

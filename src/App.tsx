@@ -6,7 +6,12 @@ import { IssueList } from "./components/IssueList";
 import { Toolbar } from "./components/Toolbar";
 import { useStoredState } from "./hooks/useStoredState";
 import { downloadBackup, parseBackup, readFileText } from "./lib/backup";
-import { countActiveFilters, defaultFilters } from "./lib/filterState";
+import {
+  countActiveFilters,
+  defaultFilters,
+  listAssignees,
+  resolveAssigneeFilter,
+} from "./lib/filterState";
 import { computeIssueStats } from "./lib/issueStats";
 import { downloadIssuesCsv } from "./lib/issuesCsv";
 import { downloadIssuesMarkdown, issuesToMarkdown } from "./lib/issuesMarkdown";
@@ -64,8 +69,15 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const [backupError, setBackupError] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const assignees = useMemo(() => listAssignees(issues), [issues]);
+  const activeFilters = useMemo(() => resolveAssigneeFilter(filters, issues), [filters, issues]);
+
   useEffect(() => applyTheme(theme), [theme]);
-  useEffect(() => syncFiltersToUrl(filters), [filters]);
+  useEffect(() => syncFiltersToUrl(activeFilters), [activeFilters]);
+  // ISS-26: remember the fallback, so the old filter does not return if that person is added again.
+  useEffect(() => {
+    if (activeFilters !== filters) setFilters(activeFilters);
+  }, [activeFilters, filters]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -184,12 +196,12 @@ export function App({ now = () => new Date() }: AppProps = {}) {
 
   const today = now();
   const visible = useMemo(
-    () => sortIssues(filterIssues(issues, filters, today), sort),
-    [issues, filters, sort, today],
+    () => sortIssues(filterIssues(issues, activeFilters, today), sort),
+    [issues, activeFilters, sort, today],
   );
   const counts = countByStatus(issues);
   const visibleStats = computeIssueStats(visible, today);
-  const hasActiveFilters = countActiveFilters(filters) > 0;
+  const hasActiveFilters = countActiveFilters(activeFilters) > 0;
 
   function handleClearFilters() {
     setFilters(defaultFilters());
@@ -217,9 +229,10 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       </header>
 
       <main id="main" tabIndex={-1} className="app-main">
-        <p className="print-heading">{buildPrintTitle(filters)}</p>
+        <p className="print-heading">{buildPrintTitle(activeFilters)}</p>
         <Toolbar
-          filters={filters}
+          filters={activeFilters}
+          assignees={assignees}
           onChange={setFilters}
           onClearFilters={handleClearFilters}
           formOpen={form.kind !== "closed"}

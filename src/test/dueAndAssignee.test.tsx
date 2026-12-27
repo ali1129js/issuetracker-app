@@ -81,7 +81,7 @@ describe("form, list display, clearing, and due filters in App (ISS-07)", () => 
     // Create an overdue issue with assignee
     await user.click(screen.getByRole("button", { name: "New issue" }));
     await user.type(screen.getByLabelText("Title"), "Fix billing cron");
-    await user.type(screen.getByLabelText("Assignee"), "Sam");
+    await user.type(screen.getByRole("textbox", { name: "Assignee" }), "Sam");
     await user.type(screen.getByLabelText("Due date"), "2026-04-08");
     await user.click(screen.getByRole("button", { name: "Create issue" }));
 
@@ -93,7 +93,7 @@ describe("form, list display, clearing, and due filters in App (ISS-07)", () => 
     // Create a due-this-week issue
     await user.click(screen.getByRole("button", { name: "New issue" }));
     await user.type(screen.getByLabelText("Title"), "Ship release notes");
-    await user.type(screen.getByLabelText("Assignee"), "Nora");
+    await user.type(screen.getByRole("textbox", { name: "Assignee" }), "Nora");
     await user.type(screen.getByLabelText("Due date"), "2026-04-14");
     await user.click(screen.getByRole("button", { name: "Create issue" }));
 
