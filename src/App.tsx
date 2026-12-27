@@ -68,6 +68,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const assignees = useMemo(() => listAssignees(issues), [issues]);
@@ -112,7 +113,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
 
   function commit(next: Issue[]) {
     setIssues(next);
-    writeIssues(next);
+    setSaveFailed(!writeIssues(next));
   }
 
   function handleSubmit(draft: IssueDraft) {
@@ -279,6 +280,17 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             onSubmit={handleSubmit}
             onCancel={() => setForm({ kind: "closed" })}
           />
+        ) : null}
+
+        {saveFailed ? (
+          <div role="alert" className="card backup-error">
+            <span>
+              Your changes could not be saved in this browser. Export a backup to keep them.
+            </span>{" "}
+            <button type="button" className="button button-small" onClick={handleExport}>
+              Export JSON
+            </button>
+          </div>
         ) : null}
 
         {issues.length === 0 ? (

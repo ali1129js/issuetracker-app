@@ -117,8 +117,14 @@ export function readIssues(): Issue[] {
   }
 }
 
-export function writeIssues(issues: readonly Issue[]): void {
-  writeStored(KEYS.issues, issues);
+/** ISS-28: returns false when the issues could not be saved, so the app can warn the user. */
+export function writeIssues(issues: readonly Issue[]): boolean {
+  try {
+    localStorage.setItem(KEYS.issues, JSON.stringify(issues));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function preferredTheme(
