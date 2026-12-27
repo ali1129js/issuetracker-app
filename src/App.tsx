@@ -43,7 +43,8 @@ import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { applyMotion, applyTheme, prefersReducedMotion } from "./theme/themes";
 
-type FormMode = { kind: "closed" } | { kind: "create" } | { kind: "edit"; issue: Issue };
+type FormMode =
+  { kind: "closed" } | { kind: "create" } | { kind: "edit"; issue: Issue; initial: IssueDraft };
 interface PendingImport {
   issues: Issue[];
   fileName: string;
@@ -133,7 +134,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     const next = setIssueStatus(issue, reopen ? "open" : "done", { now: now() });
     commit(issues.map((item) => (item.id === issue.id ? next : item)));
     if (form.kind === "edit" && form.issue.id === issue.id) {
-      setForm({ kind: "edit", issue: next });
+      setForm({ ...form, issue: next });
     }
     setDoneStatus((reopen ? "Reopened: " : "Marked done: ") + issue.title);
   }
@@ -207,7 +208,8 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     setFilters(defaultFilters());
   }
 
-  const formInitial: IssueDraft = form.kind === "edit" ? draftFromIssue(form.issue) : EMPTY_DRAFT;
+  // ISS-27: keep the same initial object while editing, so rerenders do not reset the form.
+  const formInitial: IssueDraft = form.kind === "edit" ? form.initial : EMPTY_DRAFT;
   const formKey = form.kind === "edit" ? form.issue.id : form.kind;
 
   return (
@@ -271,6 +273,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           <IssueForm
             key={formKey}
             initial={formInitial}
+            {...(form.kind === "edit" ? { currentStatus: form.issue.status } : {})}
             heading={form.kind === "edit" ? "Edit issue" : "New issue"}
             submitLabel={form.kind === "edit" ? "Save changes" : "Create issue"}
             onSubmit={handleSubmit}
@@ -335,7 +338,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             <IssueList
               issues={visible}
               now={today}
-              onEdit={(issue) => setForm({ kind: "edit", issue })}
+              onEdit={(issue) => setForm({ kind: "edit", issue, initial: draftFromIssue(issue) })}
               onAskDelete={setPendingDelete}
               onToggleDone={handleToggleDone}
             />

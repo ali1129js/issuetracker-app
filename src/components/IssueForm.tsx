@@ -1,17 +1,26 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from "../lib/types";
-import type { IssueDraft } from "../lib/types";
+import type { IssueDraft, Status } from "../lib/types";
 
 interface Props {
   initial: IssueDraft;
+  /** Current saved status of the edited issue, changed by Mark done or Reopen. */
+  currentStatus?: Status;
   heading: string;
   submitLabel: string;
   onSubmit: (draft: IssueDraft) => void;
   onCancel: () => void;
 }
 
-export function IssueForm({ initial, heading, submitLabel, onSubmit, onCancel }: Props) {
+export function IssueForm({
+  initial,
+  currentStatus,
+  heading,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: Props) {
   const headingId = useId();
   const titleId = useId();
   const assigneeId = useId();
@@ -27,6 +36,15 @@ export function IssueForm({ initial, heading, submitLabel, onSubmit, onCancel }:
     titleRef.current?.focus();
     titleRef.current?.select();
   }, [initial]);
+
+  const previousStatus = useRef(currentStatus);
+  useEffect(() => {
+    if (previousStatus.current === currentStatus) return;
+    previousStatus.current = currentStatus;
+    if (currentStatus !== undefined) {
+      setDraft((current) => ({ ...current, status: currentStatus }));
+    }
+  }, [currentStatus]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
