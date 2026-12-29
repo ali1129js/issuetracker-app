@@ -23,6 +23,7 @@ import {
   createIssue,
   draftFromIssue,
   filterIssues,
+  removeExampleIssues,
   removeIssue,
   setIssueStatus,
   sortIssues,
@@ -66,6 +67,10 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   const [sort, setSort] = useStoredState<SortMode>(KEYS.sort, sortSchema, "status");
   const [form, setForm] = useState<FormMode>({ kind: "closed" });
   const [pendingDelete, setPendingDelete] = useState<Issue | null>(null);
+  const [pendingRemoveExamples, setPendingRemoveExamples] = useState(false);
+  const [removedExamplesStatus, setRemovedExamplesStatus] = useState("");
+  const removeExamplesRef = useRef<HTMLButtonElement>(null);
+  const examplesFocus = useRef<"button" | "search" | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -87,7 +92,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       const isNew = event.key.toLowerCase() === "n";
       const isSearch = event.key === "/";
       if (!isNew && !isSearch) return;
-      if (pendingDelete !== null || pendingImport !== null) return;
+      if (pendingDelete !== null || pendingImport !== null || pendingRemoveExamples) return;
       if (isTypingTarget(event.target)) return;
       if (event.target instanceof HTMLElement && event.target.closest('[role="dialog"]') !== null) {
         return;
@@ -105,7 +110,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [form.kind, pendingDelete, pendingImport]);
+  }, [form.kind, pendingDelete, pendingImport, pendingRemoveExamples]);
   useEffect(
     () => applyMotion(motion, document.documentElement, reducedMotion),
     [motion, reducedMotion],
@@ -148,6 +153,35 @@ export function App({ now = () => new Date() }: AppProps = {}) {
     }
     setPendingDelete(null);
   }
+
+  const exampleCount = issues.filter((issue) => issue.example === true).length;
+
+  function cancelRemoveExamples() {
+    examplesFocus.current = "button";
+    setPendingRemoveExamples(false);
+  }
+
+  function confirmRemoveExamples() {
+    const count = issues.filter((issue) => issue.example === true).length;
+    commit(removeExampleIssues(issues));
+    if (form.kind === "edit") {
+      const edited = issues.find((issue) => issue.id === form.issue.id) ?? form.issue;
+      if (edited.example === true) setForm({ kind: "closed" });
+    }
+    setPendingRemoveExamples(false);
+    setRemovedExamplesStatus(
+      count === 1 ? "Removed 1 example issue." : `Removed ${count} example issues.`,
+    );
+    examplesFocus.current = "search";
+  }
+
+  useEffect(() => {
+    const target = examplesFocus.current;
+    if (!target || pendingRemoveExamples) return;
+    examplesFocus.current = null;
+    if (target === "button") removeExamplesRef.current?.focus();
+    else searchInputRef.current?.focus();
+  }, [pendingRemoveExamples]);
 
   function handleExport() {
     setBackupError(null);
@@ -254,8 +288,21 @@ export function App({ now = () => new Date() }: AppProps = {}) {
             void handleImportFile(file);
           }}
           searchInputRef={searchInputRef}
-          dialogBlocked={pendingDelete !== null || pendingImport !== null}
+          dialogBlocked={pendingDelete !== null || pendingImport !== null || pendingRemoveExamples}
         />
+
+        {exampleCount > 0 ? (
+          <div className="remove-examples">
+            <button
+              ref={removeExamplesRef}
+              type="button"
+              className="button button-danger-ghost"
+              onClick={() => setPendingRemoveExamples(true)}
+            >
+              Remove example issues ({exampleCount})
+            </button>
+          </div>
+        ) : null}
 
         {backupError ? (
           <div role="alert" className="card backup-error">
@@ -371,6 +418,31 @@ export function App({ now = () => new Date() }: AppProps = {}) {
           confirmLabel="Delete issue"
           onConfirm={confirmDelete}
           onCancel={() => setPendingDelete(null)}
+        />
+      ) : null}
+
+      {removedExamplesStatus ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="sr-only"
+          data-testid="removed-examples-status"
+        >
+          {removedExamplesStatus}
+        </p>
+      ) : null}
+
+      {pendingRemoveExamples ? (
+        <ConfirmDialog
+          title="Remove example issues?"
+          message={
+            exampleCount === 1
+              ? "1 example issue will be removed, even if you edited it. Your own issues stay. This cannot be undone."
+              : `${exampleCount} example issues will be removed, including any you edited. Your own issues stay. This cannot be undone.`
+          }
+          confirmLabel="Remove examples"
+          onConfirm={confirmRemoveExamples}
+          onCancel={cancelRemoveExamples}
         />
       ) : null}
 

@@ -404,6 +404,16 @@ textarea {
   display: none;
 }
 
+.remove-examples {
+  margin: 0 0 1rem;
+}
+
+@media print {
+  .remove-examples {
+    display: none !important;
+  }
+}
+
 @media print {
   .skip-link,
   .theme-tools,

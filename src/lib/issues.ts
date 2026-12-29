@@ -143,6 +143,11 @@ export function removeIssue(issues: readonly Issue[], id: string): Issue[] {
   return issues.filter((issue) => issue.id !== id);
 }
 
+/** ISS-29: removes every example issue and keeps all other issues unchanged and in order. */
+export function removeExampleIssues(issues: readonly Issue[]): Issue[] {
+  return issues.filter((issue) => issue.example !== true);
+}
+
 export function draftFromIssue(issue: Issue): IssueDraft {
   return {
     title: issue.title,
