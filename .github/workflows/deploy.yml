@@ -24,6 +24,35 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # ISS-31: real-browser tests with the runner's Chrome. Deployment waits for them.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run e2e
+
+  upload:
+    if: github.event_name != 'pull_request'
+    needs: [ci, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
@@ -31,7 +60,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: ci
+    needs: upload
     runs-on: ubuntu-latest
     permissions:
       pages: write
