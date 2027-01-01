@@ -3,6 +3,8 @@ import { cloneExamples } from "./issues";
 import type { Issue, ThemeName } from "./types";
 import {
   LEGACY_THEMES,
+  MAX_CHECKLIST_ITEMS,
+  MAX_CHECKLIST_TEXT,
   MOTION_NAMES,
   PRIORITIES,
   SORT_MODES,
@@ -60,6 +62,16 @@ const issueSchema = z
     assignee: optionalAssignee,
     dueOn: optionalDueOn,
     example: z.boolean(),
+    checklist: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          text: z.string().trim().min(1).max(MAX_CHECKLIST_TEXT),
+          done: z.boolean(),
+        }),
+      )
+      .max(MAX_CHECKLIST_ITEMS)
+      .optional(),
   })
   // Issues saved before ISS-04/ISS-06 may lack updatedAt, assignee, or dueOn: migrate on read, never drop them.
   .transform((issue) => {
@@ -75,6 +87,7 @@ const issueSchema = z
     };
     if (issue.assignee) next.assignee = issue.assignee;
     if (issue.dueOn) next.dueOn = issue.dueOn;
+    next.checklist = issue.checklist ?? [];
     return next;
   });
 

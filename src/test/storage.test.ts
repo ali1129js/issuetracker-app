@@ -34,7 +34,7 @@ describe("readIssues", () => {
       },
     ];
     writeIssues(custom);
-    expect(readIssues()).toEqual(custom);
+    expect(readIssues()).toEqual(custom.map((i) => ({ ...i, checklist: [] })));
   });
 
   it("migrates issues saved without updatedAt: updatedAt equals createdAt (ISS-04)", () => {
@@ -48,7 +48,9 @@ describe("readIssues", () => {
       example: false,
     };
     localStorage.setItem(KEYS.issues, JSON.stringify([old]));
-    expect(readIssues()).toEqual([{ ...old, updatedAt: "2026-02-01T08:00:00.000Z" }]);
+    expect(readIssues()).toEqual([
+      { ...old, checklist: [], updatedAt: "2026-02-01T08:00:00.000Z" },
+    ]);
   });
 
   it("falls back to examples when the data is corrupt or the wrong shape", () => {

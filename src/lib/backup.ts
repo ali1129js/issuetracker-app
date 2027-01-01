@@ -25,7 +25,10 @@ export function serializeBackup(issues: Issue[], now: Date = new Date()): string
   const payload: IssueBackup = {
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    issues,
+    issues: issues.map((issue) => ({
+      ...issue,
+      checklist: (issue.checklist ?? []).map((item) => ({ ...item })),
+    })),
   };
   return JSON.stringify(payload, null, 2);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChecklistView } from "./IssueChecklist";
 import { formatCreatedAt } from "../lib/format";
 import { formatIssueText } from "../lib/issueText";
 import { isOverdue } from "../lib/issues";
@@ -12,6 +13,7 @@ interface Props {
   onAskDelete: (issue: Issue) => void;
   /** ISS-23: "Mark done" (status -> done) or, when done, "Reopen" (status -> open). */
   onToggleDone?: (issue: Issue) => void;
+  onToggleChecklist?: (issue: Issue, itemId: string) => void;
 }
 
 /** ISS-25: how long the Copy button reads "Copied" after a successful copy. */
@@ -31,7 +33,14 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onToggleDone }: Props) {
+export function IssueItem({
+  issue,
+  now = new Date(),
+  onEdit,
+  onAskDelete,
+  onToggleDone,
+  onToggleChecklist,
+}: Props) {
   const done = issue.status === "done";
   const overdue = isOverdue(issue, now);
   const [copyState, setCopyState] = useState<CopyState>("idle");
@@ -90,6 +99,12 @@ export function IssueItem({ issue, now = new Date(), onEdit, onAskDelete, onTogg
           ) : null}
         </div>
       ) : null}
+      <ChecklistView
+        items={issue.checklist ?? []}
+        {...(onToggleChecklist
+          ? { onToggle: (itemId: string) => onToggleChecklist(issue, itemId) }
+          : {})}
+      />
       <footer className="issue-foot">
         <span className="issue-dates">
           <time dateTime={issue.createdAt}>Created {formatCreatedAt(issue.createdAt)}</time>

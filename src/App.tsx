@@ -27,6 +27,7 @@ import {
   removeIssue,
   setIssueStatus,
   sortIssues,
+  toggleChecklistItem,
   updateIssue,
 } from "./lib/issues";
 import {
@@ -124,7 +125,16 @@ export function App({ now = () => new Date() }: AppProps = {}) {
   function handleSubmit(draft: IssueDraft) {
     if (form.kind === "edit") {
       commit(
-        issues.map((issue) => (issue.id === form.issue.id ? updateIssue(issue, draft) : issue)),
+        issues.map((issue) => {
+          if (issue.id !== form.issue.id) return issue;
+          // Keep ticks made in the list while this form was open.
+          if (!draft.checklist) return updateIssue(issue, draft);
+          const checklist = draft.checklist.map((item) => {
+            const current = issue.checklist?.find((saved) => saved.id === item.id);
+            return current ? { ...item, done: current.done } : item;
+          });
+          return updateIssue(issue, { ...draft, checklist });
+        }),
       );
     } else {
       commit([...issues, createIssue(draft)]);
@@ -143,6 +153,14 @@ export function App({ now = () => new Date() }: AppProps = {}) {
       setForm({ ...form, issue: next });
     }
     setDoneStatus((reopen ? "Reopened: " : "Marked done: ") + issue.title);
+  }
+
+  function handleToggleChecklist(issue: Issue, itemId: string) {
+    commit(
+      issues.map((item) =>
+        item.id === issue.id ? toggleChecklistItem(item, itemId, now()) : item,
+      ),
+    );
   }
 
   function confirmDelete() {
@@ -400,6 +418,7 @@ export function App({ now = () => new Date() }: AppProps = {}) {
               onEdit={(issue) => setForm({ kind: "edit", issue, initial: draftFromIssue(issue) })}
               onAskDelete={setPendingDelete}
               onToggleDone={handleToggleDone}
+              onToggleChecklist={handleToggleChecklist}
             />
           </>
         )}

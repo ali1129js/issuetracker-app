@@ -1,5 +1,6 @@
 import { isValidIsoDate, MAX_ASSIGNEE_LENGTH } from "./storage";
-import type { Issue, IssueDraft, IssueFilters, SortMode, Status } from "./types";
+import type { ChecklistItem, Issue, IssueDraft, IssueFilters, SortMode, Status } from "./types";
+import { checklistError } from "./types";
 import { matchesAssignee, resolveAssigneeFilter } from "./filterState";
 
 const STATUS_ORDER = { open: 0, "in-progress": 1, done: 2 } as const;
@@ -105,7 +106,14 @@ export function createIssue(draft: IssueDraft, options: { now?: Date; id?: strin
   };
   if (assignee) next.assignee = assignee;
   if (dueOn) next.dueOn = dueOn;
+  if (draft.checklist) next.checklist = normalizeChecklist(draft.checklist);
   return next;
+}
+
+function normalizeChecklist(items: readonly ChecklistItem[]): ChecklistItem[] {
+  const error = checklistError(items);
+  if (error) throw new Error(error);
+  return items.map((item) => ({ ...item, text: item.text.trim() }));
 }
 
 /** Applies an edit. createdAt stays, updatedAt becomes now. */
@@ -128,7 +136,21 @@ export function updateIssue(issue: Issue, draft: IssueDraft, options: { now?: Da
   };
   if (assignee) next.assignee = assignee;
   if (dueOn) next.dueOn = dueOn;
+  if (draft.checklist) next.checklist = normalizeChecklist(draft.checklist);
+  else if (issue.checklist) next.checklist = issue.checklist.map((item) => ({ ...item }));
   return next;
+}
+
+/** ISS-32: ticking a step never changes the issue status. */
+export function toggleChecklistItem(issue: Issue, itemId: string, now: Date = new Date()): Issue {
+  if (!issue.checklist?.some((item) => item.id === itemId)) return issue;
+  return {
+    ...issue,
+    checklist: issue.checklist.map((item) =>
+      item.id === itemId ? { ...item, done: !item.done } : item,
+    ),
+    updatedAt: now.toISOString(),
+  };
 }
 
 /**
@@ -156,6 +178,7 @@ export function draftFromIssue(issue: Issue): IssueDraft {
     priority: issue.priority,
     assignee: issue.assignee ?? "",
     dueOn: issue.dueOn ?? "",
+    checklist: (issue.checklist ?? []).map((item) => ({ ...item })),
   };
 }
 

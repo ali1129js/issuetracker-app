@@ -12,7 +12,7 @@ describe("JSON backup", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.exportedAt).toBe(now.toISOString());
-    expect(parsed.issues).toEqual(issues);
+    expect(parsed.issues).toEqual(issues.map((i) => ({ ...i, checklist: [] })));
 
     const decoded = JSON.parse(raw) as { version: number };
     expect(decoded.version).toBe(BACKUP_VERSION);

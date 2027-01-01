@@ -45,7 +45,12 @@ function card(title: string): HTMLElement {
 describe("setIssueStatus (ISS-23)", () => {
   it("changes only the status and updatedAt, through the edit path", () => {
     const next = setIssueStatus(sample[0]!, "done", { now: LATER });
-    expect(next).toEqual({ ...sample[0]!, status: "done", updatedAt: LATER.toISOString() });
+    expect(next).toEqual({
+      ...sample[0]!,
+      status: "done",
+      checklist: [],
+      updatedAt: LATER.toISOString(),
+    });
     expect(sample[0]!.status).toBe("open");
   });
 });
@@ -90,7 +95,7 @@ describe("Mark done / Reopen on issue cards (ISS-23)", () => {
     expect(stored.dueOn).toBe("2026-02-01");
     expect(stored.description).toBe("Some text");
     // Other issues are untouched.
-    expect(saved().find((i) => i.id === "b")).toEqual(sample[1]);
+    expect(saved().find((i) => i.id === "b")).toEqual({ ...sample[1], checklist: [] });
   });
 
   it("marks an in-progress issue done as well", async () => {

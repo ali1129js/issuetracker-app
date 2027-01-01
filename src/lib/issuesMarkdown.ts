@@ -7,6 +7,16 @@ export function escapeMarkdownCell(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
 
+function escapeMarkdownText(value: string): string {
+  return value
+    .split(/[\r\n]+/)
+    .join(" ")
+    .replace(/./g, (ch) =>
+      ch.charCodeAt(0) === 92 || "*_[]<>#!".includes(ch) ? String.fromCharCode(92) + ch : ch,
+    )
+    .replaceAll(String.fromCharCode(96), String.fromCharCode(92, 96));
+}
+
 /** Pure formatter: filtered & sorted issues as a Markdown table. */
 export function issuesToMarkdown(issues: readonly Issue[]): string {
   const lines: string[] = [`# Issues (${issues.length})`, ""];
@@ -26,6 +36,28 @@ export function issuesToMarkdown(issues: readonly Issue[]): string {
     const due = issue.dueOn?.trim() ? escapeMarkdownCell(issue.dueOn.trim()) : "—";
     const created = escapeMarkdownCell(formatCreatedAt(issue.createdAt));
     lines.push(`| ${title} | ${status} | ${priority} | ${assignee} | ${due} | ${created} |`);
+  }
+  const withChecklist = issues.filter((issue) => (issue.checklist ?? []).length > 0);
+  if (withChecklist.length > 0) {
+    lines.push("", "## Checklists");
+    for (const issue of withChecklist) {
+      const items = issue.checklist ?? [];
+      const done = items.filter((item) => item.done).length;
+      lines.push(
+        "",
+        "### " +
+          escapeMarkdownText(issue.title) +
+          " (" +
+          String(done) +
+          " of " +
+          String(items.length) +
+          " done)",
+        "",
+      );
+      for (const item of items) {
+        lines.push((item.done ? "- [x] " : "- [ ] ") + escapeMarkdownText(item.text));
+      }
+    }
   }
   return `${lines.join("\n")}\n`;
 }

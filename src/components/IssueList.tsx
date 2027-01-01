@@ -7,9 +7,17 @@ interface Props {
   onEdit: (issue: Issue) => void;
   onAskDelete: (issue: Issue) => void;
   onToggleDone?: (issue: Issue) => void;
+  onToggleChecklist?: (issue: Issue, itemId: string) => void;
 }
 
-export function IssueList({ issues, now, onEdit, onAskDelete, onToggleDone }: Props) {
+export function IssueList({
+  issues,
+  now,
+  onEdit,
+  onAskDelete,
+  onToggleDone,
+  onToggleChecklist,
+}: Props) {
   return (
     <ul className="issue-list">
       {issues.map((issue) => (
@@ -20,6 +28,7 @@ export function IssueList({ issues, now, onEdit, onAskDelete, onToggleDone }: Pr
             onEdit={onEdit}
             onAskDelete={onAskDelete}
             {...(onToggleDone ? { onToggleDone } : {})}
+            {...(onToggleChecklist ? { onToggleChecklist } : {})}
           />
         </li>
       ))}

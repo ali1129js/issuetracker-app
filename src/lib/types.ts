@@ -49,6 +49,34 @@ export const SORT_LABELS: Readonly<Record<SortMode, string>> = {
 export const MOTION_NAMES = ["static", "animated"] as const;
 export type MotionName = (typeof MOTION_NAMES)[number];
 
+export const MAX_CHECKLIST_ITEMS = 30;
+export const MAX_CHECKLIST_TEXT = 120;
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export function checklistError(items: readonly ChecklistItem[]): string | null {
+  if (items.length > MAX_CHECKLIST_ITEMS) {
+    return "An issue can have up to " + String(MAX_CHECKLIST_ITEMS) + " checklist items.";
+  }
+  for (const [index, item] of items.entries()) {
+    const text = item.text.trim();
+    if (text.length === 0 || text.length > MAX_CHECKLIST_TEXT) {
+      return (
+        "Checklist item " +
+        String(index + 1) +
+        " must have between 1 and " +
+        String(MAX_CHECKLIST_TEXT) +
+        " characters."
+      );
+    }
+  }
+  return null;
+}
+
 export interface Issue {
   id: string;
   title: string;
@@ -63,6 +91,8 @@ export interface Issue {
   /** Optional ISO calendar date (YYYY-MM-DD) or "". Migrated to "" for older rows. */
   dueOn?: string;
   example: boolean;
+  /** ISS-32: older stored issues load with an empty checklist. */
+  checklist?: ChecklistItem[];
 }
 
 export interface IssueDraft {
@@ -72,6 +102,7 @@ export interface IssueDraft {
   priority: Priority;
   assignee?: string;
   dueOn?: string;
+  checklist?: ChecklistItem[];
 }
 
 /** ISS-26: a tagged value keeps people named "all" or "unassigned" distinct from the fixed options. */

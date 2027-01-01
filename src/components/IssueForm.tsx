@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from "../lib/types";
+import { ChecklistEditor } from "./IssueChecklist";
+import { checklistError, PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from "../lib/types";
 import type { IssueDraft, Status } from "../lib/types";
 
 interface Props {
@@ -53,8 +54,16 @@ export function IssueForm({
       titleRef.current?.focus();
       return;
     }
+    const listError = checklistError(draft.checklist ?? []);
+    if (listError) {
+      setError(listError);
+      return;
+    }
     onSubmit({
       ...draft,
+      ...(draft.checklist
+        ? { checklist: draft.checklist.map((item) => ({ ...item, text: item.text.trim() })) }
+        : {}),
       title: draft.title.trim(),
       description: draft.description.trim(),
       assignee: (draft.assignee ?? "").trim(),
@@ -175,6 +184,13 @@ export function IssueForm({
           </div>
         </div>
       </div>
+      <ChecklistEditor
+        items={draft.checklist ?? []}
+        onChange={(checklist) => {
+          setDraft((current) => ({ ...current, checklist }));
+          setError(null);
+        }}
+      />
       <div className="form-actions">
         <button type="submit" className="button button-primary">
           {submitLabel}

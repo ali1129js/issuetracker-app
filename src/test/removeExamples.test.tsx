@@ -64,7 +64,7 @@ describe("ISS-29 remove all example issues", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove examples" }));
 
     expect(save.mock.calls.filter(([key]) => key === KEYS.issues)).toHaveLength(1);
-    expect(JSON.parse(raw()!)).toEqual([mine1, mine2]);
+    expect(JSON.parse(raw()!)).toEqual([mine1, mine2].map((i) => ({ ...i, checklist: [] })));
     expect(screen.queryByRole("article", { name: ex1.title })).toBeNull();
     expect(screen.queryByRole("article", { name: ex2.title })).toBeNull();
     expect(card(mine1.title)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe("ISS-29 remove all example issues", () => {
     confirmRemoval();
     first.unmount();
     render(<App />);
-    expect(JSON.parse(raw()!)).toEqual(remaining);
+    expect(JSON.parse(raw()!)).toEqual(remaining.map((i) => ({ ...i, checklist: [] })));
     expect(screen.queryAllByRole("article")).toHaveLength(remaining.length);
     expect(screen.queryByRole("button", { name: /^Remove example issues/ })).toBeNull();
     if (remaining.length === 0) expect(screen.getByText("No issues yet")).toBeInTheDocument();
